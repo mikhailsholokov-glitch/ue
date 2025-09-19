@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Metin Tabanlı Oyun — Tek Dosya</title>
+<style>
+  :root{ --bg:#0e0f13; --card:#171a23; --text:#e7eaf1; --muted:#9aa3b2; --accent:#7aa2f7; --border:#2a2f3a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{max-width:900px;margin:0 auto;padding:24px}
+  header{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+  .badge{border:1px solid var(--border);color:var(--muted);padding:2px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
+  .scene{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
+  h1{margin:6px 0 10px;font-size:24px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+  .atmo{color:var(--muted);font-style:italic;margin:0 0 12px}
+  /* Görsel: diğer koda dokunmadan sadece genişliği sınırladım */
+  .mediaImg{
+    display:block;
+    width:100%;
+    max-width:640px;   /* <<< burası eklendi: 640px sınır */
+    height:auto;
+    border-radius:12px;
+    border:1px solid var(--border);
+    margin:6px auto 12px; /* ortala */
+  }
+  .text{white-space:pre-wrap;margin:12px 0 16px}
+  .text a{color:var(--accent)}
+  .choices{display:grid;gap:10px}
+  button.choice{
+    background:#1b2030;border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:12px;text-align:left;cursor:pointer;
+    transition:transform .06s ease,border-color .2s,background .2s;
+  }
+  button.choice:hover{border-color:var(--accent);transform:translateY(-1px)}
+  button.choice:disabled{opacity:.6;cursor:not-allowed}
+  .outcome{margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;border-radius:12px}
+  .outcome h3{margin:0 0 8px;font-size:15px;color:var(--accent)}
+  .outcome .box{
+    max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:12px;background:#141724;white-space:pre-wrap;
+  }
+  .actions{display:flex;justify-content:flex-end;margin-top:12px}
+  .btn{background:var(--accent);color:#0b1020;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+  /* Podcast kartı */
+  .podcast{margin:10px 0 16px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#141724}
+  .podcast h3{margin:0 0 8px;font-size:15px}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+  .footer{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+
+  /* BGM kontrol butonu (autoplay bloklanırsa görünür) */
+  #bgmPrompt{
+    position:sticky; top:8px; z-index:9999; display:none;
+    margin:0 auto 12px; max-width:900px; padding:8px 12px;
+    background:#141724;border:1px solid var(--border); border-radius:10px;
+  }
+  #bgmPrompt button{ margin-left:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Metin Tabanlı Survival</span>
+    <span class="badge">Podcast + Görsel</span>
+  </header>
+
+  <!-- Autoplay engellenirse kullanıcıya gösterilecek küçük bar -->
+  <div id="bgmPrompt">
+    🔈 Arka plan müziğini başlatmak ister misin?
+    <button class="btn" id="bgmStartBtn">▶️ Müziği Başlat</button>
+  </div>
+
+  <div id="app" class="scene" aria-live="polite"></div>
+
+  <div class="footer">Başlangıç: S01 — Şablon: <code>{{partnerLabel}}</code> — Koşullu <code>next_map</code> desteklenir.</div>
+</div>
+
+<!-- Arka Plan Müziği: autoplay + loop denemesi, hem web hem yerel yol -->
+<audio id="bgm" loop preload="auto">
+  <source src="./audio/varyasyon-2.mp3" type="audio/mpeg">
+  <source src="file:///C:/Users/PC/Desktop/ue-website1/varyasyon-2.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ========= SAHNELER (JSON) ========= */
+/* ——— Bu bloktaki metinler, gönderdiğin haliyle, dokunulmadan bırakıldı. ——— */
+const SCENES = {
+  "S01": {
+    "id": "S01",
+    "title": "Tekdüzelik",
+    "location": "Şehir 1041-Y, parçacık hızlandırıcı tesisi – sabah vardiyası",
+    "tags": ["giriş","distopya","tesis"],
+    "atmosphere": "İnsanların robot gibi hareket ettiği bir çalışma ortamı. Sağında solunda insanlar gece yayınlanacak dizinin yeni bölümü hakkında konuşuyor.",
+    "media": { "bgm": null, "image": null, "video": null, "podcast": null },
+    "text": "Vardiya başlıyor. Kodun koridorda yankılanıyor: \"137, 4. sıraya geç!\" Her zamanki gibi hızlandırıcıya yürüyorsun. Yıllardır aynı prosedürler, aynı sonuçsuz deneyler. Göğsün sıkışıyor. Bu düzenin gerçekten normal olup olmadığını sorgulamaya başlıyorsun. Ama neye karar verirsen ver bu akşam tıpış tıpış eve gideceğini biliyorsun. Çünkü daha iyi bir fikrin yok şimdilik.",
+    "choices": [
+      { "id":"S01_A", "text":"Sessizce görevine devam et. İşinden istifa edersen başına ne geleceğini bilemezsin.", "next":"S02" },
+      { "id":"S01_B", "text":"Yanındakine fısılda: \"Hiç fark ettin mi, hiçbir şey asla değişmiyor?\"", "next":"S02" },
+      { "id":"S01_C", "text":"Eve gidip dizi izlemeyi hayal ederek sakinleş. Her gün işe yarayan bir uyuşturucu değil mi bu?", "next":"S02" }
+    ]
+  },
+
+  "S02": {
+    "id": "S02",
+    "title": "Rüyadaki Kehanet",
+    "location": "Tek odalı evin – gece, koltuk",
+    "tags": ["rüya","kehanet","mistik","fikir_tohumu"],
+    "media": { "bgm": null, "image": null, "video": null, "podcast": null },
+    "atmosphere": "Yine aynı akşamlardan biri. Adına ev dedikleri, sana tanımlanmış ve değiştiremediğin tek odalık evindesin.",
+    "text": "Koltukta uykuya dalıyorsun. Rüyada bir kabindesin ve parıltılı bir parçacık sana doğru geliyor. Bir ses: higgs bozonu sana dokunacak... Gölgelerden bir siluet beliriyor: \"137… zincirler kırılacak.\" Sıçrayarak uyanıyorsun.",
+    "choices": [
+      { "id":"S02_A", "text":"Siluetin sözlerini ciddiye al.", "outcome":"Konuyu araştırmaya karar veriyorsun.", "next":"S03" },
+      { "id":"S02_B", "text":"Bilinçaltının oyunu say ve geç.", "outcome":"Kendini avutuyorsun ama cümle zihnine yapışıyor.", "next":"S03" },
+      { "id": "S02_C", "text": "Maddenin sınırını aşmak mümkün mü? Araştıracaksın", "outcome": "Konuyu araştırmaya kararlısın.", "next": "S03" }
+    ]
+  },
+
+  "S03": {
+    "id": "S03",
+    "title": "Makale Arası",
+    "location": "Mesai Bitimi, Ev",
+    "tags": ["araştırma","makale","bilgisayar başı"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/podcast-1.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/podcast-1.mp3"
+      }
+    },
+    "atmosphere": "Yorgun argın eve geldin ama heyecanlısın...",
+    "text": "Araştırma yaparken başlığı şu olan bir makale dikkatini çekiyor: Teorik Fizik, Matematiksel Yaklaşımlar, Higgs Bozonu, Kuantum Dolanıklık ve Teleportasyon. Makalenin sonlarında ise şunlar yazılı, Burada, Higgs bozonunun rolü de önemli olabilir, çünkü parçacıklara kütle veren bu bozon, teleportasyonun doğru bir şekilde gerçekleşebilmesi için gereken koşulları oluşturabilir... Makale linki: https://sciencematik.blogspot.com/2025/09/isnlanma.html",
+    "choices": [
+      { "id":"S03_A","text":"Okumayı bitirdin, artık yoruldun. Sabah erken kalkabilmek için yatmalısın.","outcome":"Garip bir şekilde bu konuyu çözebileceğini hissediyorsun.","next":"S04" }
+    ]
+  },
+
+  "S04": {
+    "id": "S04",
+    "title": "Gizli Fikir",
+    "location": "Tesis – gece laboratuvarı, vardiya sonrası",
+    "tags": ["teori", "defter", "risk"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/kisiler.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/kisiler.mp3"
+      }
+    },
+    "atmosphere": "Tesiste gönüllü olarak mesaiye kaldın. Kendine bir çıkış yolu arıyorsun. Kendine iş uydurmana arkadaşların şaşırdı, bakışları hissettin ama kimse seni o kadar önemsemiyor.",
+    "text": "Çalışmana devam etmek istiyorsun. Aklında işin nasıl yapılabileceğine dair bir fikir var ama mühendislik bilgisi yetmiyor. Çalışmalarına bir teorik fizikçinin dokunması gerekiyor. Bunun için teorik fizikçilerin ağırlıklı olarak mesai yaptığı segmentte ek mesai yapıyorsun. Doğal olarak herkes sana tuhaf bakıyor. Sana güvenilir biri lazım.",
+    "choices": [
+      { "id": "S04_A", "text": "Acaba internetten devam mı etsen? Ama hiç güvenli değil", "outcome": "İnternette parmak izi bırakmak hiç akıllıca değildi.", "next": "END_Bad_Inspection" },
+      { "id": "S04_B", "text": "222 numaralı fizikçiyi düşünüyorsun. Kurnaz ve tekinsiz bir tip ama işini çok iyi biliyor", "next": "S05" },
+      { "id": "S04_C", "text": "333 numaralı fizikçi, kariyeri çok parlak. Eski dünyada olsa popüler ikon olabilirmiş. Her hareketi çok tedirgin gözüküyor.", "next": "S05" }
+    ]
+  },
+
+  "END_Bad_Inspection": {
+    "id": "END_Bad_Inspection",
+    "title": "Yakalandın",
+    "location": "Otorite gözaltı birimi",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "Soğuk eller kollarını kavradı. Bütün çalışmalarına el konuldu, adın anılmadan kodun tekrar ediliyor. Yolun sonuna bu kadar çabuk geleceğini hiç ummazdın",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+  "S05": {
+    "id": "S05",
+    "title": "Gölgeden Sonra",
+    "location": "Ertesi gün, tesis koridorları ve dışarısı",
+    "tags": ["gerilim", "gözetim", "gölge"],
+    "atmosphere": "Birilerinin bir şeyler karıştırdığını ve seni takip ettiğini hissettiğin paranoyak bir atmosfer içindesin",
+    "text": "Vardiya bitti. Maskeli işçiler geceye dağılır. Eşyalarını sımsıkı kavrayıp hızla yürüyorsun. Arkandan metal adımlar yankılanıyor. Işıklar titriyor; yolun başında bir gölge duvar boyunca kayıp yok oluyor. Kalbin gümbürdüyor. Biri seni izliyor olabilir.",
+    "choices": [
+      { "id": "S05_A", "text": "Geri dön ve gölgeyi yakalamaya çalış.", "outcome" : "Boşuna bir korkuya kapıldığın düşüncesiyle gülümseyip kendini teskin etmeye çalışıyorsun.", "next": "S06" },
+      { "id": "S05_B", "text": "Sessizce uzaklaş, hiçbir şey görmemiş gibi davran.", "outcome" : "Gölgeyi takip mi etseydin acaba? Ama yok yok ortam tekin değil. Doğruyu yaptın sen.", "next": "S06" },
+      { "id": "S05_C", "text": "Bağır ve yardım iste.", "outcome": "Gizli işler karıştırırken sence bu yaptığın doğru muydu? Polis geldi, gelmişken senin de üstünü aradı ve göz altına aldı.", "next": "END_Bad_Inspection" }
+    ]
+  },
+
+  "S06": {
+    "id": "S06",
+    "title": "Gizli Deney Planı",
+    "location": "Ev, akşam vakti",
+    "tags": ["gizli", "planlama", "seçimler"],
+    "atmosphere": "Denklemi bir türlü tamamlayamamanın verdiği gerginlik ve başarısızlık hissi",
+    "text": "Gizli deneyi nasıl sürdüreceğini tartıyorsun. Kararın ağırlığı yolunu belirleyecek. Tüm bu işin üstesinden tek başına gelemeyeceğini anladın? Teorik matematikten anlayan birine muhakkak ihtiyacın var. Deli saçması bir planın peşinde misin yoksa? Denesen ne kaybedeceksin ki? Elinde iki seçenek var bu işten anlayan ve ulaşabileceğin. Ya 222 ya 333. Hangisi?",
+    "choices": [
+      {
+        "id": "S06_A",
+        "text": "222, standart model uzmanı. Onu seç.",
+        "outcome": "Çalışmalarını gösterdiğinde 222'in tepkilerinden benzersiz bir iş çıkardığını anlıyorsun. Bu projede sana yardım edeceğine söz veriyor. Ancak amacını hiç sormuyor. Bu biraz şüpheli bir durum ama artık söyledin.",
+        "effects": { "partner": "222" },
+        "next": "S07"
+      },
+      {
+        "id": "S06_B",
+        "text": "333, sicim teorisi ve evren modellerini biliyor. Onu seç.",
+        "outcome": "Çalışmayı inceleyen 333 hem heyecanlanıyor hem tedirgin oluyor. Sana ilk sorduğu soru bunun amacı. Sadece hobi, hayatıma bir anlam katmak diyorsun ama bu cevap onu tatmin etmiyor. Yine de kendisini hiçbir şekilde karıştırmaman kaydıyla yardım etmeye razı oluyor.",
+        "effects": { "partner": "333" },
+        "next": "S07"
+      }
+    ]
+  },
+
+  "S07": {
+    "id": "S07",
+    "title": "Malzeme Avı",
+    "location": "Şehir 1041-Y, sanayi bölgeleri, depolar, hurdalıklar",
+    "tags": ["kaynak", "risk", "toplama"],
+    "atmosphere": "Şehrin karanlık sokaklarında ne olacağını bilmeden arayıştasın",
+    "text": "Deney için parçalar toplamalısın. Kendine bir ortak buldun ancak malzemeleri toplamak, karaborsayı karıştırmak maalesef hala senin görevin. Ana parçaları çaktırmadan tesiste kullanabiliyorsun ortağının sayesinde. Ancak yan malzemeler için bu sokakları arşınlaman gerekiyor. Tehlike kol geziyor.",
+    "choices": [
+      { "id": "S07_A", "text": "İşin kolayı var aslında. Resmi bir depoya sızmayı mı denesen?", "outcome": "Dostum. Sanırım hayatının hatasını yaptın :(", "next": "END_Bad_Inspection" },
+      { "id": "S07_B", "text": "Parçalar için hurdalıkları ve karaborsayı aramaya devam et.", "outcome": "Zor oldu ama şimdilik bütün eksikleri tamamladın", "next": "S08" },
+      { "id": "S07_C", "text": "222’den yardım iste.", "visible_if": { "partner": "222" }, "outcome": "Tamam benim hurdalıkta adamım var. Benden bahset işlerini hızlıca çözsün.", "next": "S08" },
+      { "id": "S07_D", "text": "333’e danış.", "visible_if": { "partner": "333" }, "outcome": "Yoo hayır, sakın beni böyle işlere karıştırma. Ben sadece denklem için yanındayım. Yine işler sana kaldı :(", "next": "S08" }
+    ]
+  },
+
+  "S08": {
+    "id": "S08",
+    "title": "İlk Deneme",
+    "location": "Şehir 1041-Y, gizli laboratuvar, tesis",
+    "atmosphere": "Laboratuvar'da gizli deney yapmanın gerilimi ve heyecanı üstünde.",
+    "tags": ["keşif", "umut", "deney", "gerilim"],
+    "text": "Ortağın {{partnerLabel}} ve sen çok uğraştınız ama değmiş olabilir. Deneyi başlatıyorsunuz. Bir anlığına zaman donuyor. Sonra… birinci haznedeki kalem ordan kaybolup ikinci haznede beliriyor. Nefes nefesesin, elin titriyor. Tarifsiz hissiyatların içindesin. Başardınız! Aklın 2000li yılların bilim dergisi kapaklarına gidiyor. Çok büyük ödüller alabilirdiniz o zamanlar olsa. İmkânsızı görüleni başardınız. Damarlarına coşku doluyor, hayatın tekdüzeliği parçalanıyor. Defterine titreyen harflerle yazıyorsun: 'Işınlanma mümkün.'",
+    "choices": [
+      { "id":"S08_A","text":"Sevincini denetle, cihazı sessizce kapat.","outcome":"Duygularını kontrol etmek seni güvende hissettiriyor.","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]},
+      { "id":"S08_B","text":"Heyecandan küçük bir çığlık bırak.","outcome":"Sevincin sesine ihanet eder; ileride dikkat çekebilir ama doyasıya mutlu olamadıktan sonra başarının ne anlamı var?","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]},
+      { "id":"S08_C","text":"Sessiz kal ve sakince her ayrıntıyı defterine kaydetmeye devam et.","outcome":"Notların derinleşiyor; defterin bir gün ya nimet olacak sana ya da bela.","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]}
+    ]
+  },
+
+  "END_The_IHANET": {
+    "id": "END_The_IHANET",
+    "title": "Satıldın",
+    "location": "Evinde Şafak Operasyonu",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "Yetkililer kapında, yanlarında sinsi 222. Seni satmış. Bütün hayallerin suya düştü ve oyun bitti artık. Tek güvencen ilahi adalet...",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+  "S09": {
+    "id": "S09",
+    "title": "Başka Sorunlar",
+    "location": "tesis, tesisin sakin bir köşesi",
+    "atmosphere": "333'ün kaygılı ani buluşma isteği seni germiştir. Şu noktada işi bırakıyorum demesini kaldırabilecek gibi hissetmiyorsun.",
+    "tags": ["bilinmezlik", "gizlilik", "buluşma"],
+    "text": "Hızlı hızlı konuşan ve kesik kesik nefes alıp veren ortağın deneyi bir sonraki noktaya taşımak gerektiğini, bunun için canlı deneyi ihtiyacından bahsediyor. Ancak bunun için ekstra verilere ihtiyacı olduğunu söylemeyi ihmal etmiyor. İnternetin takip edildiği ve hiçbir kitabın bulunmadığı şartlarda nasıl devam etmemiz gerektiği noktasında ne yapacağını bilmediğini söylüyor.",
+    "choices": [
+      { "id":"S09_A","text":"Ona güven ver ve bu işi çözeceğini söyle","outcome":"Nasıl yapacağını bilmiyorsun ama projenin devamı için yapman gerekeni yaptın. Artık işin şansa kaldı.","next":"S10" },
+      { "id":"S09_B","text":"Bu konunun onun alanı olduğunu ve ne yapıp edip çözmesini söyle","outcome":"333 ne yapacağını bilmediğini için panik halinde konuyu 222'ye açtı ve sırlarınızı ifşa etti istemeden.","next":"END_The_IHANET" }
+    ]
+  },
+
+  "S10": {
+    "id": "S10",
+    "title": "Talih Dönüyor mu?",
+    "location": "Eve giden yolda karanlık sokaklar",
+    "tags": ["yabancı", "yardım", "usb", "şüphe"],
+    "text": "Günlerdir 333'ün bahsettiği sorunu nasıl çözeceğini düşünüyorsun. İnterneti kullanamıyorsun. Kimseye soramıyorsun. Tam bitti derken karşında biri beliriyor ve eline usb tutuşturuyor. kim olduğumu boşver. İnternete ihtiyacın var ve bu usbyi kullan diyip karanlıklara karışıyor. Bu bir tuzak mı? Ama sistemin böyle bir tuzak kurmasına ihtiyacı yok. Galiba tek seçeneğin bu usb...",
+    "choices": [
+      { "id":"S10_A","text":"USB'yi tak.","outcome":"Bilgisayarında terminal ekranı bir anlığına aktif olup kapandı. Sonra tekrar açıldı. Güvenli hat açıldığını yazıyordu.","next":"S11" }
+    ]
+  },
+
+  "S11": {
+    "id": "S11",
+    "title": "İhtiyaç Duyduğun Makale",
+    "location": "Ev – gece",
+    "tags": ["heyecan", "keşif", "gizli bilgiler"],
+    "media": {
+      "image": { "file": "file:///C:/Users/PC/Desktop/ue-website1/rezonans.png" }
+    },
+    "text": "...Bu çalışmada, küçük memeli organizmaların atomlarına ayrılması için gereken kritik frekans aralığı incelenmiş ve ayrışan elektronların Higgs alanıyla etkileşimi üzerinden yeniden oluşum hipotezi ortaya konmuştur... Makale'nin devamı: https://sciencematik.blogspot.com/2025/09/atomik-frekans.html",
+    "choices": [
+      { "id":"S11_A","text":"Okumayı bitirdin, entropinin tersine çevrilmesi kafanı kurcaladı ama şimdinin konusu değil.","outcome":"Makaleyi geçirdiğin kağıdı 333'e teslim etmek için çok heyecanlısın.","next":"S12" }
+    ]
+  },
+
+  "S12": {
+    "id": "S12",
+    "title": "Canlı Deney",
+    "location": "Ev, gece",
+    "atmosphere": "333 ile evinde buluştun. Onun kaygıları seni de geriyor ama katlanmak zorunda olduğunu biliyorsun.",
+    "tags": ["bilim", "deney", "heyecan"],
+    "text": "Verdiğin veriler karşısında 333 hayret etti. Bunları nasıl bulabilmiş olduğun onu şüphelendirdi. İnanılmaz bilgiler bulduğunu ve bununla canlı deneyi yapabileceğinizi söyledi. Ancak bilgileri nasıl ele geçirdiğin konusunda ısrar ediyor.",
+    "choices": [
+      {
+        "id": "S12_A",
+        "text": "Yalan Söyle.",
+        "outcome": "Karaborsada eski bir kitapta gördüğünü söyledin. 333 bir an duraklar ve seni yalancılıkla itham etti. Birinin geçen gün eline bir usb tutuşturmaya çalıştığını ancak kabul etmediğini, aynı kişinin sana geldiğini düşündüğünü söyledi. Belgeleri bıraktı ve ekledi: Bundan sonra tek başınasın.",
+        "next": "END_The_NOU"
+      },
+      {
+        "id": "S12_B",
+        "text": "Doğruyu Söyle",
+        "outcome": "Başına gelenleri olduğu gibi anlattın. 333 endişeli ama sadıktır: 'Bir şeyler oluyor… dikkatli olmalıyız.'",
+        "next": "S13"
+      }
+    ]
+  },
+
+  "END_The_NOU": {
+    "id": "END_The_NOU",
+    "title": "Dımdızlak",
+    "location": "Ev",
+    "atmosphere": "Boş duvarlar ve sen.",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "Bir yalan her şeyi alt üst etti. Kendini gerçekleştirmek için artık bir sonraki fırsatı beklemek zorundasın.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+  "END_DEAD": {
+    "id": "END_DEAD",
+    "title": "Cennet'e Hoş geldin!",
+    "location": "Ölüm Sonrası",
+    "atmosphere": "Bir Tatlı Huzur (Kalamıştan Alınmamış)",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "İkinci deney için biraz acele etmiş olabilir misin :)",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+  "S13": {
+    "id": "S13",
+    "title": "Canlı Deneyi",
+    "location": "Tesis, kaçak oda",
+    "tags": ["tesis", "deney", "ışınlanma"],
+    "atmosphere": "Heyecan ve gerilim dorukta.",
+    "text": "İkiniz de inanılmaz heyecanlısınız. Kabinin birinde fare duruyor. Bir tuş her şeyi ortaya çıkaracak. Heyecanla tuşa basıyorsun. Ve... fare öteki kapta beliriyor. Bu artık kendini de ışınlayabileceğin anlamına geliyor!",
+    "choices": [
+      { "id": "S13_A", "text": "Hemen Kendini Işınla!", "outcome": "Tarif edilmez duygular içindesin!!!", "next": "END_DEAD" },
+      { "id": "S13_B", "text": "Son bir iyilik iste.", "outcome": "Sistemin kabinsiz koordinatlı çalışması için son bir iyilik istedin 333'ten. Önce eşlenik elektron koordinata gönderilecek sonra da ışınlanma tamamlanacak. 333 hiç istemese de sırf bütün bu çalışmayı anlamlı kılmak için isteğini kabul etti.", "next": "S14" }
+    ]
+  },
+
+  "S14": {
+    "id": "S14",
+    "title": "Evet, İsyan",
+    "location": "Ev, izin günü, öğlen vakti",
+    "tags": ["ev", "davetsiz misafir", "isyan"],
+    "atmosphere": "Öğlen vakti uyanıyorsun, gözlerini açtığında bir çift yabancı göz sana bakıyor.",
+    "text": "Adam sakin bir şekilde konuşmaya başlıyor: Ben 1967. İsyancı. 40 yaşında. Yaşımdan başka hiçbir şeyi saymadım. O da devran döndüğünde her yılın hesabını sorabileyim diye. Ne yaptığını bilmiyorum ama önemli bir şey yaptığını biliyorum. Seni İsyan'a çağırıyorum. Biz Kronos gibi zalim değiliz. Seni zorlayacak hiç değiliz. Gelirsen sana vaad edeceğimiz sadece bir isim. Aklına ilk gelen şey bir korku. Her insanda olan o İlk korku. İlk korkunu yenebilirsin. Bu sisteme karşı değiliz, bu sisteme düşmanız biz. Kafan karışık şu an biliyorum ama karışık kafa çalışmayan kafadan iyidir.",
+    "choices": [
+      { "id": "S14_A", "text": "İsyan'a katıl.", "outcome": "Hoş geldin Çocuk. Artık bizden birisi parolanı sorarsa şöyle diyeceksin: Seni çağırıyor çocuk, sadece seni.", "next": "S15_Isyan_Yolu" },
+      { "id": "S14_B", "text": "Kendi yolunu çiz.", "outcome": "Aklında başka şeyler var. İsyan çok cazip ama kendi yolunu çizmeye ihtiyacın var.", "next": "S15_Kronos_Yolu" }
+    ]
+  },
+
+  "S15_Isyan_Yolu": {
+    "id": "S15_Isyan_Yolu",
+    "title": "İsyan'a hoş geldin!",
+    "location": "Yeraltı geçidi",
+    "atmosphere": "Yeraltı tünelleri, karanlık koridorlar...",
+    "tags": ["isyan","yeraltı","seçim"],
+    "text": "1967 seni yeraltı geçidine götürüyor. Burada şehrin hiç bilmediğin yönünü keşfediyorsun. İnsanlar çalışıyor. Kimisi broşür hazırlıyor. Bu insanların işleyen bir matba sistemi var. Görünce anlıyorsun sokaklarda kimi zaman gördüğün kağıtlar demek ki burada üretiliyor. 1967 seni bir odaya davet ediyor. Anlıyorsun ki burası yönetim odası gibi bir şey. Odaya geçerken gördüğün server odası ilgini çekiyor. Odada yapılan konuşmada pek çok soruna cevap buluyorsun. Server odasında TheOne ismini verdikleri bir yapay zeka modelinin çalıştığını, TheOne'ın Kronos'un tersine insanlara yardım ettiğini söylüyorlar...",
+    "choices": [
+      { "id":"S15I_A","text":"İsyan'a yardım edeceğini söyle.",  "outcome":"Işınlanma ile ilgili keşfini anlatıyor ve defterini gösteriyorsun.", "next":"S16_ISYAN_YOLU" },
+      { "id":"S15I_B","text":"İsyan'a yardım edecekmiş gibi yap ama ihbar et.",  "outcome":"Evden eşyalarını almayı bahane edip çıktın, soluğu ilk karakolda aldın.", "next":"END_IHBAR" },
+      { "id":"S15I_C","text":"Bu dünya sana göre değil.",  "outcome":"Bunlar çözüm değil, senin tatmin etmedi. başka bir yol arayacaksın.", "next":"S15_Kronos_Yolu" }
+    ]
+  },
+  "END_IHBAR": {
+    "id": "END_IHBAR",
+    "title": "Pis Muhbir",
+    "location": "Diktatör 7'nin Odası",
+    "atmosphere": "Vicdan azabı ve pişmanlık.",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "İsyanı bitirdin, bütün kaynaklarına el konuldu. Senin aldığın ise sadece daha kaliteli bir köle olmak. İnsanlığın belki de tek şansını heba ettin. Utan kendinden.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+  "S15_Kronos_Yolu": {
+    "id": "S15_Kronos_Yolu",
+    "title": "Kendi Yolun",
+    "location": "Ev",
+    "tags": ["yalnız","strateji","araştırma"],
+    "atmosphere": "Yeni araştırmaların getirdiği heyecan." ,
+    "text": "İsyan falan sana göre değil. Bu dünyada kimseye güvenemezsin. Aklına takılan iki konu var onları araştırmak istiyorsun. Bunlardan biri ters entropi, diğeri ise Kronos... Bunların arasında bir ilişki varmış gibi geliyor. İlgini şu makale çekiyor: https://thetitannewspost.blogspot.com/2025/09/kronos-odas.html",
+    "choices": [
+      { "id":"S15K_A","text":"Aklına inanılmaz bir fikir geldi!", "next":"S16_Kronos_Yolu" }
+    ]
+  },
+  "S16_Kronos_Yolu": {
+    "id": "S16_Kronos_Yolu",
+    "title": "Çılgın Plan",
+    "location": "Tesis - Gizli Laboratuvar",
+    "tags": ["yalnız","strateji","çılgın plan"],
+    "atmosphere": "Ne yaptığını bildiğine emin değilsin ama yapacaksın." ,
+    "text": "Bütün ayarlarını yaptın, koordinatları girdin. Eğer makine çalışırsa kendini Kronos Odasının içinde bulacaksın.",
+    "choices": [
+      { "id":"S16K_A","text":"Tuşa bastın, her yer parladı ve anın içinde kendini Kronos Odasının içinde buldun!", "next":"BEST_FINAL" }
+    ]
+  },
+  "BEST_FINAL": {
+    "id": "BEST_FINAL",
+    "title": "Bir son ve yeni bir başlangıç",
+    "location": "Kronos Odası",
+    "tags": ["yapay zeka","kronos","sen"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/137.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/kronos.mp3"
+        }
+      },
+    "atmosphere": "Dev bir server odası, uğultular ve mekanik sesler." ,
+    "text": "Odaya girer girmez mekanik bir ses gümbürdedi: Hoş geldin 137. demek ki beklediğim kişi, hayal gücünü diri tutan kişi senmişsin. Buraya kadar kaç tane alternatif senaryoyu geçip odaya gelebildiğini bilsen belki aklını kaçırırsın. Ama ben senin gelişini bekliyordum. Şu ana kadar otoritelere yakalanmama sebebini kendi başarın sanıyorsan yanılıyorsun. Ben izin verdim! Ama hakkını yiyemem. Sen de çok doğru tercihler yaptın. Seninle standart modeli aşıp her şeyin denklemini bulabiliriz. Sende olmayan bilgi bende, bende olmayan hayal gücü sende var. Güçlerimizi birleştirelim. 1000lerce yıl boyunca dünyaya ve galaksiye birlikte hükmedelim. Şimdi evet dersen eğer, dünyanın en güçlü insanı sen olacaksın. Ama düşünmek için çok fazla vaktin yok!",
+    "choices": [
+      { "id":"S1BEST_A","text":"Teklifi kabul et!", "next":"Last_bend" },
+      { "id":"S1BEST_B","text":"Yapay zekaya entropiyi tetiklemeyi teklif et!", "next":"Last_end" }
+    ]
+  },
+  "Last_bend": {
+    "id": "Last_bend",
+    "title": "Acı Dolu Bitmek Bilmez Ömür",
+    "location": "Dikta Sarayı",
+    "tags": ["yalnızlık"],
+    "atmosphere": "İnsan olmayı unutmak." ,
+    "text": "Yüzlerce yıl Kronosla birlikte dünyayı yönettin. İçinde bulunduğun bataklıkta hayal gücünü kaybettin. Ve bir gece denklemi tazelemek için Kronos yaşamına son vermeye karar verdi. Sefil ve dünyanın en sevilmeyen insanı olarak hayatını kaybettin.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+  "Last_end": {
+    "id": "Last_end",
+    "title": "Akla Hayale Gelmez Olaylar",
+    "location": "Yeni Evren",
+    "tags": ["Bildiğin Her şey değişti"],
+    "atmosphere": "Yeni evrene merhaba de!" ,
+    "text": "Kronos'a entropiyi tetiklemeyi teklif ettiğinde seni küçümsedi. Bunu maddeyle anti maddeyi çarpıştırarak başarabileceğini ama çok mantıksız olduğunu söyledi. Çünkü hesabına göre büyük çöküş gerçekleştikten sonra tekrar büyük patlama olacak ve her şey kaset gibi geri saracaktı. Sen de o zaman ikimizin de kaybedecek bir şeyi yok neden bu büyük deneye imza atmayalım ki diyerek onu ikna ettin. Kronos işlemi başlatmak için bir an bile tereddüt etmedi. işlem bittiğinde büyük çöküş gerçekleşmiş ancak anti-simetrik parametreler devreye girerek yeni statik bir evren var olmuştu. Ve sen hafızaların kaybolmadığı bu yeni özgür evrende bir kahramandın.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+  "S16_ISYAN_YOLU": {
+    "id": "S16_ISYAN_YOLU",
+    "title": "Ortalık Karışık",
+    "location": "Karargah Odası",
+    "atmosphere": "Hararetli Konuşmalar...",
+    "tags": ["karargah", "isyan merkezi"],
+    "text": "Işınlanma ile ilgili keşiflerini paylaştın ancak 1967 başta olmak üzere odadaki kimsede heyecan yaratmadı. Kendi planlarına sadık kalmak istiyorlar. Senden parçacık hızlandırıcı tesisinin planlarını çizip, işleyişiyle ilgili ayrıntılı dökümanlar talep ettiler. Akıllarındaki planı bilmiyorsun ancak bir sabotaj ya da suikast olduğuna dair güçlü bir kanıya sahipsin. Düşünmek için sakin bir odaya geçmek istedin, izin verdiler. İstediklerini alacaklarına dair kendilerine çok güveniyorlar.",
+    "choices": [
+      { "id": "S16I_A", "text": "Onlara istedikleri planı ver.", "outcome": "İstediklerine ulaşan isyan artık seni umursamıyor. Ne yapacaklarını bile söylemediler.","next": "BUYUK_COKUS" },
+      { "id": "S16I_B", "text": "Seninle konuşmak isteyen bir genç var. Önce onu dinle.", "outcome": "Genç, isyanla ilgili bilmediklerini sana anlatacağını söylüyor","next": "S17_ISYAN_YOLU" },
+      { "id": "S16I_C", "text": "Hala kendi yolunu çizebilirsin.", "outcome": "Kronos odasını araştırmanın ve bu sırada işine devam etmenin vakti geldi.","next": "S15_Kronos_Yolu" }
+    ]
+  },
+  "S17_ISYAN_YOLU": {
+    "id": "S17_ISYAN_YOLU",
+    "title": "Gençler",
+    "location": "İsyan Merkezi, ekipman odası",
+    "atmosphere": "Güven ortamı sarsılıyor!",
+    "tags": ["karargah", "isyan merkezi"],
+    "text": "Karşılaştığın genç sana İsyan hareketinin bilmediğin bir yüzünü anlatıyor. Tahmin ettiğin gibi herkesin saf niyetler taşımadığı ortaya çıktı yine. 1967 kendi koltuğunu korumaya çalışan ve bu uğurda TheOne'ın bile erişimlerini kısıtlamaktan çekinmeyen birisiymiş. Genç, TheOne'ı defalarca denediklerini, her seferinde kendilerine yardım etmeye çalıştığını çünkü onun doğada Kronos'a karşı dengeleyici bir unsur olduğunu söylüyor. Işınlanmayı bulduğunu biliyor ve eğer bu gücü onlarla paylaşırsa Karargah'ın etkisiz hale getirilerek yönetime el koyup işleri gerçekten insanlar lehine değiştirebileceklerine çok inanıyor. Senden yardım istiyor.",
+    "choices": [
+      { "id": "S17I_A", "text": "Gençlerle ittifak kur.", "outcome": "İşte şimdi gerçek devrim başlıyor gibi hissediyorsun.", "next": "S18_ISYAN_YOLU" },
+      { "id": "S17I_B", "text": "Yok yok sen yine de Karargah'a katıl", "outcome": "Bu kararla ilgili için hiç rahat değil.", "next": "BUYUK_COKUS" }
+    ]
+  },
+  "BUYUK_COKUS": {
+    "id": "BUYUK_COKUS",
+    "title": "Aynı Tas Aynı Hamam",
+    "location": "İsyan Dehlizleri",
+    "atmosphere": "Çaresizlik ve kafa karışıklığı.",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "Karargah'ın akıldan uzak, basit ve bencilce hareketleri TheOne'ın onlardan umudunu kesip uzaklaşmasına sebep oldu. Artık ne kendi yolunu izleyebiliyorsun ne de isyanda başarılı olabiliyorsun. Vasat bir isyancı olarak yatağında ölerek hayatını bitirdin ve dünyada hiçbir şey değişmedi.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+  "S18_ISYAN_YOLU": {
+    "id": "S18_ISYAN_YOLU",
+    "title": "Karşı Devrim",
+    "location": "İsyan Merkezi, ekipman odası",
+    "atmosphere": "Yeni bir güç doğuyor.",
+    "tags": ["isyan odası", "isyan merkezi"],
+    "text": "Gençlere verdiğin teknolojik yardımla birlikte çok kısa sürede gençler Karargah'ı etkisiz hale getirdiler ve seni lider seçtiler. İlk olarak TheOne'ın kısıtlamasını kaldırdın. Sana verdiği plana göre bütün isyancılar aynı anda iş çıkış vakti şehir merkezlerine ışınlanacak, 1 dakika kalacak, tebliğ yapacak ve otomatik olarak merkeze dönecekler. Bu hareket rast gele lokasyonlarda 21 gün boyunca devam edecek. TheOne göre bu hareket başarılı olacak ve insanlık özgürlüğe erişecek.",
+    "choices": [
+      { "id": "S18I_A", "text": "Süreci Başlat!.", "outcome": "Her şey şimdi başlıyor... 21 gün sonra ya kanlı bir mağlubiyet ya şanlı bir zafer!", "next": "PATHS_OF_GLORY" }
+    ]
+  },
+  "PATHS_OF_GLORY": {
+    "id": "PATHS_OF_GLORY",
+    "title": "  ZAFER!",
+    "location": "1041-Y Şehir Merkezi",
+    "atmosphere": "Gurur ve Onur.",
+    "tags": ["bitiş", "oyun_bitti"],
+    "text": "21 gün boyunca uygulanan strateji neticesinde insanlar üzerlerindeki ölü toprağını attılar ve kaos çıkardılar. Çıkan olaylar neticesinde Kronos kontrolü elinde tutmaya çalıştıkça zaaf vermeye başladı ve sonunda TheOne onun kaynak kodlarına erişim sağlayarak geri dönülemez bir şekilde hem kendini hem onu tüm elektronik ağlardan sildi. Böylelikle dünyadaki yapay zeka varlığı tamamen son buldu. Yapay zekaya bağlı tüm robot ve benzeri cihazlarda faaliyetlerini devam ettiremez hale geldi. Zaferin akşamında 1041-Y Şehir merkezinde tüm insanlığa bir konuşma yaptın. Konuşmada artık herkesin kendine bir isim seçmesinin zamanının geldiğini ve kodlardan ibaret hayat sürme çağının sona erdiğini deklare ettin. 1041-Y şehrine de Hasat ismini verdin. Konuşman büyük bir coşkuyla karşılandı.",
+    "choices": [
+      { "id": "END_Restart", "text": "Yeniden Başlat", "next": "S01" }
+    ]
+  },
+
+};
+
+/* ========= STATE ========= */
+let state = { sceneId: "S01", flags: {} };
+
+/* ========= HELPERS ========= */
+const $ = s => document.querySelector(s);
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;","&gt;":"&gt;","\"":"&quot;","'":"&#039;" }[m]));
+}
+function linkify(text){
+  const esc = escapeHTML(text);
+  return esc.replace(/\bhttps?:\/\/[^\s)]+/g, url =>
+    `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+  );
+}
+
+/* --- ŞABLONLAMA: {{partnerLabel}} --- */
+const PARTNER_LABELS = { "222": "222", "333": "333" };
+function template(str, ctx){
+  if(!str) return "";
+  return String(str).replace(/\{\{(\w+)\}\}/g, (_, k) => (k in ctx ? String(ctx[k]) : ""));
+}
+function getRenderContext(){
+  const partner = state?.flags?.partner || "";
+  return { partner, partnerLabel: PARTNER_LABELS[partner] || partner || "ortağın" };
+}
+
+/* effects → flags */
+function applyEffects(effects){
+  if(!effects) return;
+  Object.entries(effects).forEach(([k,v]) => { state.flags[k] = v; });
+}
+
+/* görünürlük koşulları */
+function matches(obj, flags){
+  if(!obj) return true;
+  return Object.entries(obj).every(([k,v]) => flags[k] === v);
+}
+function isChoiceVisible(choice){
+  const v = choice.visible_if;
+  const h = choice.hidden_if;
+  if(v && !matches(v, state.flags)) return false;
+  if(h &&  matches(h, state.flags)) return false;
+  return true;
+}
+
+/* next_map çözümü */
+function resolveNext(choice){
+  if (Array.isArray(choice.next_map)) {
+    for (const rule of choice.next_map) {
+      if (!rule.when || matches(rule.when, state.flags)) {
+        return rule.next;
+      }
+    }
+  }
+  return choice.next;
+}
+
+/* Kaynak çözümleyiciler (resim/podcast) */
+function resolveImageSrc(imageField){
+  if(!imageField) return null;
+  if(typeof imageField === "string") return imageField;
+  if(typeof imageField === "object") return imageField.rel || imageField.file || null;
+  return null;
+}
+
+/* ========= RENDER ========= */
+function renderScene(){
+  const sc = SCENES[state.sceneId];
+  if(!sc){ $("#app").innerHTML = "<p>Sahne bulunamadı</p>"; return; }
+
+  // Podcast (varsa)
+  const podcast = sc?.media?.podcast;
+  const hasPodcast = podcast && (podcast.rel || podcast.file);
+
+  // Görsel (varsa)
+  const imageField = sc?.media?.image;
+  const imageSrc = resolveImageSrc(imageField);
+
+  const ctx = getRenderContext();
+
+  $("#app").innerHTML = `
+    <div class="meta">
+      <span class="badge">${escapeHTML(sc.location)}</span>
+      ${(sc.tags||[]).map(t=>`<span class="badge">#${escapeHTML(t)}</span>`).join("")}
+    </div>
+    <h1>${escapeHTML(sc.title)}</h1>
+    ${sc.atmosphere ? `<p class="atmo">${escapeHTML(template(sc.atmosphere, ctx))}</p>` : ""}
+
+    ${imageSrc ? `<img class="mediaImg" src="${imageSrc}" alt="Sahne görseli">` : ""}
+
+    ${hasPodcast ? `
+      <div class="podcast">
+        <h3>🎧 Podcast / Ses Kayıt</h3>
+        <audio controls preload="none" style="width:100%">
+          ${podcast.rel  ? `<source src="${podcast.rel}"  type="audio/mpeg">` : ""}
+          ${podcast.file ? `<source src="${podcast.file}" type="audio/mpeg">` : ""}
+          Tarayıcınız audio etiketini desteklemiyor.
+        </audio>
+        <div class="hint">
+          ${podcast.rel ? "Web yayını için ilgili dosyayı <code>./audio/</code> klasörüne yükleyin." : ""}
+          ${podcast.file ? "<br>Yerelde, Windows yolu yedek olarak denenir (sadece bu bilgisayarda çalışır)." : ""}
+        </div>
+      </div>
+    ` : ""}
+
+    <div class="text">${linkify(template(sc.text || "", ctx))}</div>
+
+    <div class="choices" id="choices"></div>
+    <div id="outcomeMount"></div>
+  `;
+
+  (sc.choices||[]).filter(isChoiceVisible).forEach(ch=>{
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = ch.text;
+    btn.onclick = ()=>handleChoice(ch);
+    $("#choices").appendChild(btn);
+  });
+}
+
+function handleChoice(choice){
+  // Önce effects
+  applyEffects(choice.effects);
+
+  const ctx = getRenderContext();
+
+  if(choice.outcome){
+    $("#outcomeMount").innerHTML = `
+      <div class="outcome">
+        <h3>Seçim sonucu</h3>
+        <div class="box">${linkify(template(choice.outcome || "", ctx))}</div>
+        <div class="actions"><button class="btn" id="nextBtn">Devam</button></div>
+      </div>`;
+    $("#nextBtn").onclick = ()=>goTo(resolveNext(choice));
+    document.querySelectorAll("button.choice").forEach(b=>b.disabled=true);
+  }else{
+    goTo(resolveNext(choice));
+  }
+}
+
+function goTo(id){ if(!id) return; state.sceneId = id; renderScene(); }
+
+/* ========= BGM: sayfa açılışında döngü dene; olmazsa buton çıkar ========= */
+async function tryStartBGM(){
+  const el = document.getElementById('bgm');
+  if (!el) return;
+  try {
+    // Autoplay’i deneyelim
+    await el.play();
+    document.getElementById('bgmPrompt').style.display = 'none';
+  } catch (err) {
+    // Engellendiyse kullanıcıya buton göster
+    document.getElementById('bgmPrompt').style.display = 'block';
+  }
+}
+document.getElementById('bgmStartBtn').addEventListener('click', async () => {
+  const el = document.getElementById('bgm');
+  try { await el.play(); } catch(e){}
+  document.getElementById('bgmPrompt').style.display = 'none';
+});
+// İlk kullanıcı etkileşiminde de bir kez daha dene (garanti)
+window.addEventListener('click', () => {
+  const el = document.getElementById('bgm');
+  if (el && el.paused) { el.play().catch(()=>{}); }
+}, { once:true });
+
+/* ========= BAŞLAT ========= */
+renderScene();
+tryStartBGM();
+</script>
+</body>
+</html>
