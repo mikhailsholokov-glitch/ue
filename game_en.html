@@ -119,7 +119,7 @@ const SCENES = {
       }
     },
     "atmosphere": "You came home exhausted but excited...",
-    "text": "While researching, an article catches your eye: Theoretical Physics, Mathematical Approaches, Higgs Boson, Quantum Entanglement and Teleportation. Toward the end, it says: Here, the role of the Higgs boson may also be important, because this boson that gives particles their mass could create the necessary conditions for teleportation to occur correctly... Article link: https://sciencematik.blogspot.com/2025/09/isnlanma.html",
+    "text": "While researching, an article catches your eye: Theoretical Physics, Mathematical Approaches, Higgs Boson, Quantum Entanglement and Teleportation. Toward the end, it says: Here, the role of the Higgs boson may also be important, because this boson that gives particles their mass could create the necessary conditions for teleportation to occur correctly... Article link: https://sciencematik.blogspot.com/2025/09/teleportation.html",
     "choices": [
       { "id":"S03_A","text":"You’ve finished reading, and now you’re tired. You should sleep to wake up early tomorrow.","outcome":"Strangely, you feel that you might be able to solve this issue.","next":"S04" }
     ]
@@ -259,9 +259,9 @@ const SCENES = {
     "location": "Home – night",
     "tags": ["excitement", "discovery", "secret_information"],
     "media": {
-      "image": { "file": "file:///C:/Users/PC/Desktop/ue-website1/rezonans.png" }
+      "image": { "rezonans.png" }
     },
-    "text": "...In this study, the critical frequency range required to disintegrate small mammalian organisms into atoms is examined, and a re-formation hypothesis is proposed based on the interaction of the disintegrated electrons with the Higgs field... Continued in the article: https://sciencematik.blogspot.com/2025/09/atomik-frekans.html",
+    "text": "...In this study, the critical frequency range required to disintegrate small mammalian organisms into atoms is examined, and a re-formation hypothesis is proposed based on the interaction of the disintegrated electrons with the Higgs field... Continued in the article: https://sciencematik.blogspot.com/2025/09/atomic-frequency.html",
     "choices": [
       { "id":"S11_A","text":"You’ve finished reading; reversing entropy nags at your mind, but it’s not today’s subject.","outcome":"You’re thrilled to hand the paper with the article over to 333.","next":"S12" }
     ]
@@ -372,7 +372,7 @@ const SCENES = {
     "location": "Home",
     "tags": ["alone","strategy","research"],
     "atmosphere": "The excitement brought by new avenues of research.",
-    "text": "The Rebellion isn’t for you. You can’t trust anyone in this world. Two topics stick in your mind that you want to research: reverse entropy and Kronos… They feel connected. This article draws your interest: https://thetitannewspost.blogspot.com/2025/09/kronos-odas.html",
+    "text": "The Rebellion isn’t for you. You can’t trust anyone in this world. Two topics stick in your mind that you want to research: reverse entropy and Kronos… They feel connected. This article draws your interest: https://thetitannewspost.blogspot.com/2025/09/kronos-chamber.html",
     "choices": [
       { "id":"S15K_A","text":"An incredible idea just hit you!", "next":"S16_Kronos_Yolu" }
     ]
@@ -645,6 +645,7 @@ function goTo(id){ if(!id) return; state.sceneId = id; renderScene(); }
 async function tryStartBGM(){
   const el = document.getElementById('bgm');
   if (!el) return;
+  el.volume = 0.5;
   try {
     await el.play();
     document.getElementById('bgmPrompt').style.display = 'none';
@@ -668,3 +669,4 @@ tryStartBGM();
 </script>
 </body>
 </html>
+
