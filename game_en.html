@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -15,15 +15,14 @@
   h1{margin:6px 0 10px;font-size:24px}
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
   .atmo{color:var(--muted);font-style:italic;margin:0 0 12px}
-  /* Görsel: diğer koda dokunmadan sadece genişliği sınırladım */
   .mediaImg{
     display:block;
     width:100%;
-    max-width:640px;   /* <<< burası eklendi: 640px sınır */
+    max-width:640px;
     height:auto;
     border-radius:12px;
     border:1px solid var(--border);
-    margin:6px auto 12px; /* ortala */
+    margin:6px auto 12px;
   }
   .text{white-space:pre-wrap;margin:12px 0 16px}
   .text a{color:var(--accent)}
@@ -42,13 +41,10 @@
   }
   .actions{display:flex;justify-content:flex-end;margin-top:12px}
   .btn{background:var(--accent);color:#0b1020;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
-  /* Podcast kartı */
   .podcast{margin:10px 0 16px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#141724}
   .podcast h3{margin:0 0 8px;font-size:15px}
   .hint{color:var(--muted);font-size:12px;margin-top:6px}
   .footer{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
-
-  /* BGM kontrol butonu (autoplay bloklanırsa görünür) */
   #bgmPrompt{
     position:sticky; top:8px; z-index:9999; display:none;
     margin:0 auto 12px; max-width:900px; padding:8px 12px;
@@ -64,7 +60,6 @@
     <span class="badge">One-Shot Adventure</span>
   </header>
 
-  <!-- Autoplay engellenirse kullanıcıya gösterilecek küçük bar -->
   <div id="bgmPrompt">
     🔈 Would you like to start the background music?
     <button class="btn" id="bgmStartBtn">▶️ Start Music</button>
@@ -75,14 +70,12 @@
   <div class="footer">Ultimate Era | 2025</div>
 </div>
 
-<!-- Arka Plan Müziği: autoplay + loop denemesi, hem web hem yerel yol -->
 <audio id="bgm" loop preload="auto">
   <source src="varyasyon-2.mp3" type="audio/mpeg">
 </audio>
 
 <script>
-/* ========= SAHNELER (JSON) ========= */
-/* ——— Bu bloktaki metinler, gönderdiğin haliyle, dokunulmadan bırakıldı. ——— */
+/* ========= SCENES ========= */
 const SCENES = {
   "S01": {
     "id": "S01",
@@ -405,7 +398,7 @@ const SCENES = {
     "media": {
       "bgm": null, "image": null, "video": null,
       "podcast": {
-        "kronosen.mp3"
+        "file": "kronosen.mp3"
       }
     },
     "atmosphere": "A giant server room, hums and mechanical sounds.",
@@ -501,8 +494,7 @@ const SCENES = {
     "choices": [
       { "id": "END_Restart", "text": "Restart", "next": "S01" }
     ]
-  },
-
+  }
 };
 
 /* ========= STATE ========= */
@@ -511,7 +503,13 @@ let state = { sceneId: "S01", flags: {} };
 /* ========= HELPERS ========= */
 const $ = s => document.querySelector(s);
 function escapeHTML(s){
-  return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;","&gt;":"&gt;","\"":"&quot;","'":"&#039;" }[m]));
+  return String(s).replace(/[&<>"']/g, m => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    "\"":"&quot;",
+    "'":"&#039;"
+  }[m]));
 }
 function linkify(text){
   const esc = escapeHTML(text);
@@ -520,7 +518,7 @@ function linkify(text){
   );
 }
 
-/* --- ŞABLONLAMA: {{partnerLabel}} --- */
+/* --- templating: {{partnerLabel}} --- */
 const PARTNER_LABELS = { "222": "222", "333": "333" };
 function template(str, ctx){
   if(!str) return "";
@@ -537,7 +535,7 @@ function applyEffects(effects){
   Object.entries(effects).forEach(([k,v]) => { state.flags[k] = v; });
 }
 
-/* görünürlük koşulları */
+/* visibility */
 function matches(obj, flags){
   if(!obj) return true;
   return Object.entries(obj).every(([k,v]) => flags[k] === v);
@@ -550,7 +548,7 @@ function isChoiceVisible(choice){
   return true;
 }
 
-/* next_map çözümü */
+/* next_map resolver */
 function resolveNext(choice){
   if (Array.isArray(choice.next_map)) {
     for (const rule of choice.next_map) {
@@ -562,7 +560,7 @@ function resolveNext(choice){
   return choice.next;
 }
 
-/* Kaynak çözümleyiciler (resim/podcast) */
+/* media resolvers */
 function resolveImageSrc(imageField){
   if(!imageField) return null;
   if(typeof imageField === "string") return imageField;
@@ -573,13 +571,11 @@ function resolveImageSrc(imageField){
 /* ========= RENDER ========= */
 function renderScene(){
   const sc = SCENES[state.sceneId];
-  if(!sc){ $("#app").innerHTML = "<p>Sahne bulunamadı</p>"; return; }
+  if(!sc){ $("#app").innerHTML = "<p>Scene not found</p>"; return; }
 
-  // Podcast (varsa)
   const podcast = sc?.media?.podcast;
   const hasPodcast = podcast && (podcast.rel || podcast.file);
 
-  // Görsel (varsa)
   const imageField = sc?.media?.image;
   const imageSrc = resolveImageSrc(imageField);
 
@@ -593,19 +589,19 @@ function renderScene(){
     <h1>${escapeHTML(sc.title)}</h1>
     ${sc.atmosphere ? `<p class="atmo">${escapeHTML(template(sc.atmosphere, ctx))}</p>` : ""}
 
-    ${imageSrc ? `<img class="mediaImg" src="${imageSrc}" alt="Sahne görseli">` : ""}
+    ${imageSrc ? `<img class="mediaImg" src="${imageSrc}" alt="Scene image">` : ""}
 
     ${hasPodcast ? `
       <div class="podcast">
-        <h3>🎧 Podcast / Ses Kayıt</h3>
+        <h3>🎧 Podcast / Audio</h3>
         <audio controls preload="none" style="width:100%">
           ${podcast.rel  ? `<source src="${podcast.rel}"  type="audio/mpeg">` : ""}
           ${podcast.file ? `<source src="${podcast.file}" type="audio/mpeg">` : ""}
-          Tarayıcınız audio etiketini desteklemiyor.
+          Your browser does not support the audio element.
         </audio>
         <div class="hint">
-          ${podcast.rel ? "Web yayını için ilgili dosyayı <code>./audio/</code> klasörüne yükleyin." : ""}
-          ${podcast.file ? "<br>Yerelde, Windows yolu yedek olarak denenir (sadece bu bilgisayarda çalışır)." : ""}
+          ${podcast.rel ? "For web, place the file under <code>./audio/</code>." : ""}
+          ${podcast.file ? "<br>Local file path will only work on that machine." : ""}
         </div>
       </div>
     ` : ""}
@@ -626,17 +622,15 @@ function renderScene(){
 }
 
 function handleChoice(choice){
-  // Önce effects
   applyEffects(choice.effects);
-
   const ctx = getRenderContext();
 
   if(choice.outcome){
     $("#outcomeMount").innerHTML = `
       <div class="outcome">
-        <h3>Seçim sonucu</h3>
+        <h3>Outcome</h3>
         <div class="box">${linkify(template(choice.outcome || "", ctx))}</div>
-        <div class="actions"><button class="btn" id="nextBtn">Devam</button></div>
+        <div class="actions"><button class="btn" id="nextBtn">Continue</button></div>
       </div>`;
     $("#nextBtn").onclick = ()=>goTo(resolveNext(choice));
     document.querySelectorAll("button.choice").forEach(b=>b.disabled=true);
@@ -647,16 +641,14 @@ function handleChoice(choice){
 
 function goTo(id){ if(!id) return; state.sceneId = id; renderScene(); }
 
-/* ========= BGM: sayfa açılışında döngü dene; olmazsa buton çıkar ========= */
+/* ========= BGM ========= */
 async function tryStartBGM(){
   const el = document.getElementById('bgm');
   if (!el) return;
   try {
-    // Autoplay’i deneyelim
     await el.play();
     document.getElementById('bgmPrompt').style.display = 'none';
   } catch (err) {
-    // Engellendiyse kullanıcıya buton göster
     document.getElementById('bgmPrompt').style.display = 'block';
   }
 }
@@ -665,16 +657,14 @@ document.getElementById('bgmStartBtn').addEventListener('click', async () => {
   try { await el.play(); } catch(e){}
   document.getElementById('bgmPrompt').style.display = 'none';
 });
-// İlk kullanıcı etkileşiminde de bir kez daha dene (garanti)
 window.addEventListener('click', () => {
   const el = document.getElementById('bgm');
   if (el && el.paused) { el.play().catch(()=>{}); }
 }, { once:true });
 
-/* ========= BAŞLAT ========= */
+/* ========= INIT ========= */
 renderScene();
 tryStartBGM();
 </script>
 </body>
 </html>
-
