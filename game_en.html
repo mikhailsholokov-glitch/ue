@@ -16,13 +16,7 @@
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
   .atmo{color:var(--muted);font-style:italic;margin:0 0 12px}
   .mediaImg{
-    display:block;
-    width:100%;
-    max-width:640px;
-    height:auto;
-    border-radius:12px;
-    border:1px solid var(--border);
-    margin:6px auto 12px;
+    display:block;width:100%;max-width:640px;height:auto;border-radius:12px;border:1px solid var(--border);margin:6px auto 12px;
   }
   .text{white-space:pre-wrap;margin:12px 0 16px}
   .text a{color:var(--accent)}
@@ -114,9 +108,7 @@ const SCENES = {
     "tags": ["research","article","at_the_computer"],
     "media": {
       "bgm": null, "image": null, "video": null,
-      "podcast": {
-        "file": "teleportaion.mp3"
-      }
+      "podcast": { "file": "teleportaion.mp3" }
     },
     "atmosphere": "You came home exhausted but excited...",
     "text": "While researching, an article catches your eye: Theoretical Physics, Mathematical Approaches, Higgs Boson, Quantum Entanglement and Teleportation. Toward the end, it says: Here, the role of the Higgs boson may also be important, because this boson that gives particles their mass could create the necessary conditions for teleportation to occur correctly... Article link: https://sciencematik.blogspot.com/2025/09/teleportation.html",
@@ -258,9 +250,7 @@ const SCENES = {
     "title": "The Article You Needed",
     "location": "Home – night",
     "tags": ["excitement", "discovery", "secret_information"],
-    "media": {
-    "image": { "file": "rezonans.png" }
-    },
+    "media": { "image": { "file": "rezonans.png" } },
     "text": "...In this study, the critical frequency range required to disintegrate small mammalian organisms into atoms is examined, and a re-formation hypothesis is proposed based on the interaction of the disintegrated electrons with the Higgs field... Continued in the article: https://sciencematik.blogspot.com/2025/09/atomic-frequency.html",
     "choices": [
       { "id":"S11_A","text":"You’ve finished reading; reversing entropy nags at your mind, but it’s not today’s subject.","outcome":"You’re thrilled to hand the paper with the article over to 333.","next":"S12" }
@@ -397,9 +387,7 @@ const SCENES = {
     "tags": ["ai","kronos","you"],
     "media": {
       "bgm": null, "image": null, "video": null,
-      "podcast": {
-        "file": "kronosen.mp3"
-      }
+      "podcast": { "file": "kronosen.mp3" }
     },
     "atmosphere": "A giant server room, hums and mechanical sounds.",
     "text": "The moment you step inside, a mechanical voice booms: Welcome, 137. So, the one I expected—the one who keeps imagination alive—was you. If you knew how many alternate scenarios you navigated to get here, you might lose your mind. But I was expecting you. If you think the reason I haven’t been caught by the authorities so far is your own success, you’re mistaken. I allowed it! But I won’t deny your due—you made the right choices. With you, we can surpass the Standard Model and find the equation of everything. I have what you lack, and you have what I lack: imagination. Let’s combine our powers. For thousands of years, we can rule the world and the galaxy together. If you say yes now, you’ll be the most powerful human on Earth. But you don’t have much time to think!",
@@ -504,18 +492,16 @@ let state = { sceneId: "S01", flags: {} };
 const $ = s => document.querySelector(s);
 function escapeHTML(s){
   return String(s).replace(/[&<>"']/g, m => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    "\"":"&quot;",
-    "'":"&#039;"
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
   }[m]));
 }
 function linkify(text){
   const esc = escapeHTML(text);
-  return esc.replace(/\bhttps?:\/\/[^\s)]+/g, url =>
-    `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
-  );
+  return esc.replace(/\bhttps?:\/\/[^\s)]+/g, m=>{
+    const trail = /[.,!?;:]+$/.test(m) ? m.slice(-1) : '';
+    const url = trail ? m.slice(0,-1) : m;
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
+  });
 }
 
 /* --- templating: {{partnerLabel}} --- */
@@ -567,6 +553,12 @@ function resolveImageSrc(imageField){
   if(typeof imageField === "object") return imageField.rel || imageField.file || null;
   return null;
 }
+function resolveAudioSrc(a){
+  if(!a) return null;
+  if (typeof a === "string") return a;
+  if (typeof a === "object") return a.rel || a.file || null;
+  return null;
+}
 
 /* ========= RENDER ========= */
 function renderScene(){
@@ -574,7 +566,7 @@ function renderScene(){
   if(!sc){ $("#app").innerHTML = "<p>Scene not found</p>"; return; }
 
   const podcast = sc?.media?.podcast;
-  const hasPodcast = podcast && (podcast.rel || podcast.file);
+  const pSrc = resolveAudioSrc(podcast);
 
   const imageField = sc?.media?.image;
   const imageSrc = resolveImageSrc(imageField);
@@ -591,17 +583,15 @@ function renderScene(){
 
     ${imageSrc ? `<img class="mediaImg" src="${imageSrc}" alt="Scene image">` : ""}
 
-    ${hasPodcast ? `
+    ${pSrc ? `
       <div class="podcast">
         <h3>🎧 Podcast / Audio</h3>
         <audio controls preload="none" style="width:100%">
-          ${podcast.rel  ? `<source src="${podcast.rel}"  type="audio/mpeg">` : ""}
-          ${podcast.file ? `<source src="${podcast.file}" type="audio/mpeg">` : ""}
+          <source src="${pSrc}" type="audio/mpeg">
           Your browser does not support the audio element.
         </audio>
         <div class="hint">
-          ${podcast.rel ? "For web, place the file under <code>./audio/</code>." : ""}
-          ${podcast.file ? "<br>Local file path will only work on that machine." : ""}
+          Local/relative paths work depending on your hosting setup.
         </div>
       </div>
     ` : ""}
@@ -622,6 +612,10 @@ function renderScene(){
 }
 
 function handleChoice(choice){
+  // İlk kullanıcı etkileşiminde BGM denemesi:
+  const bgmEl = document.getElementById('bgm');
+  if (bgmEl && bgmEl.paused) { bgmEl.play().catch(()=>{}); }
+
   applyEffects(choice.effects);
   const ctx = getRenderContext();
 
@@ -648,27 +642,41 @@ async function tryStartBGM(){
   el.volume = 0.5;
   try {
     await el.play();
-    document.getElementById('bgmPrompt').style.display = 'none';
+    const p = document.getElementById('bgmPrompt');
+    if (p) p.style.display = 'none';
   } catch (err) {
-    document.getElementById('bgmPrompt').style.display = 'block';
+    const p = document.getElementById('bgmPrompt');
+    if (p) p.style.display = 'block';
   }
 }
-document.getElementById('bgmStartBtn').addEventListener('click', async () => {
+const startBtn = document.getElementById('bgmStartBtn');
+if (startBtn) startBtn.addEventListener('click', async () => {
   const el = document.getElementById('bgm');
   try { await el.play(); } catch(e){}
-  document.getElementById('bgmPrompt').style.display = 'none';
+  const p = document.getElementById('bgmPrompt');
+  if (p) p.style.display = 'none';
 });
+// Genel tıklamalarda da dene; once:false
 window.addEventListener('click', () => {
   const el = document.getElementById('bgm');
   if (el && el.paused) { el.play().catch(()=>{}); }
-}, { once:true });
+});
 
 /* ========= INIT ========= */
 renderScene();
 tryStartBGM();
+
+/* ========= DEV: Scene Graph Checker ========= */
+(function checkGraph(){
+  const ids = new Set(Object.keys(SCENES));
+  Object.values(SCENES).forEach(s => (s.choices||[]).forEach(c => {
+    const targets = [];
+    if (c.next) targets.push(c.next);
+    if (Array.isArray(c.next_map)) c.next_map.forEach(r => r.next && targets.push(r.next));
+    targets.forEach(t => { if (!ids.has(t)) console.warn(`[SCENE MISSING] ${s.id} → ${t}`); });
+  }));
+  console.info('Graph check done.');
+})();
 </script>
 </body>
 </html>
-
-
-
