@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ultimate Era | Text-Based Game</title>
+<style>
+  :root{ --bg:#0e0f13; --card:#171a23; --text:#e7eaf1; --muted:#9aa3b2; --accent:#7aa2f7; --border:#2a2f3a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{max-width:900px;margin:0 auto;padding:24px}
+  header{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+  .badge{border:1px solid var(--border);color:var(--muted);padding:2px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
+  .scene{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
+  h1{margin:6px 0 10px;font-size:24px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+  .atmo{color:var(--muted);font-style:italic;margin:0 0 12px}
+  /* Görsel: diğer koda dokunmadan sadece genişliği sınırladım */
+  .mediaImg{
+    display:block;
+    width:100%;
+    max-width:640px;   /* <<< burası eklendi: 640px sınır */
+    height:auto;
+    border-radius:12px;
+    border:1px solid var(--border);
+    margin:6px auto 12px; /* ortala */
+  }
+  .text{white-space:pre-wrap;margin:12px 0 16px}
+  .text a{color:var(--accent)}
+  .choices{display:grid;gap:10px}
+  button.choice{
+    background:#1b2030;border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:12px;text-align:left;cursor:pointer;
+    transition:transform .06s ease,border-color .2s,background .2s;
+  }
+  button.choice:hover{border-color:var(--accent);transform:translateY(-1px)}
+  button.choice:disabled{opacity:.6;cursor:not-allowed}
+  .outcome{margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;border-radius:12px}
+  .outcome h3{margin:0 0 8px;font-size:15px;color:var(--accent)}
+  .outcome .box{
+    max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:12px;background:#141724;white-space:pre-wrap;
+  }
+  .actions{display:flex;justify-content:flex-end;margin-top:12px}
+  .btn{background:var(--accent);color:#0b1020;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+  /* Podcast kartı */
+  .podcast{margin:10px 0 16px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#141724}
+  .podcast h3{margin:0 0 8px;font-size:15px}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+  .footer{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+
+  /* BGM kontrol butonu (autoplay bloklanırsa görünür) */
+  #bgmPrompt{
+    position:sticky; top:8px; z-index:9999; display:none;
+    margin:0 auto 12px; max-width:900px; padding:8px 12px;
+    background:#141724;border:1px solid var(--border); border-radius:10px;
+  }
+  #bgmPrompt button{ margin-left:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Survival Text-Based Game</span>
+    <span class="badge">One-Shot Adventure</span>
+  </header>
+
+  <!-- Autoplay engellenirse kullanıcıya gösterilecek küçük bar -->
+  <div id="bgmPrompt">
+    🔈 Would you like to start the background music?
+    <button class="btn" id="bgmStartBtn">▶️ Start Music</button>
+  </div>
+
+  <div id="app" class="scene" aria-live="polite"></div>
+
+  <div class="footer">Ultimate Era | 2025</div>
+</div>
+
+<!-- Arka Plan Müziği: autoplay + loop denemesi, hem web hem yerel yol -->
+<audio id="bgm" loop preload="auto">
+  <source src="./audio/varyasyon-2.mp3" type="audio/mpeg">
+  <source src="file:///C:/Users/PC/Desktop/ue-website1/varyasyon-2.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ========= SAHNELER (JSON) ========= */
+/* ——— Bu bloktaki metinler, gönderdiğin haliyle, dokunulmadan bırakıldı. ——— */
+const SCENES = {
+  "S01": {
+    "id": "S01",
+    "title": "Uniformity",
+    "location": "City 1041-Y, particle accelerator facility – morning shift",
+    "tags": ["intro","dystopia","facility"],
+    "atmosphere": "A working environment where people move like robots. On your left and right, people are talking about the new episode of tonight’s TV series.",
+    "media": { "bgm": null, "image": null, "video": null, "podcast": null },
+    "text": "The shift begins. Your code echoes through the corridor: \"137, move to line 4!\" As always, you walk to the accelerator. The same procedures for years, the same inconclusive experiments. Your chest tightens. You start questioning whether this order is truly normal. But whatever you decide, you know you’ll go home tonight as usual. Because you don’t have a better idea for now.",
+    "choices": [
+      { "id":"S01_A", "text":"Quietly continue your duty. If you quit, who knows what might happen?", "next":"S02" },
+      { "id":"S01_B", "text":"Whisper to the person next to you: \"Have you ever noticed, nothing ever changes?\"", "next":"S02" },
+      { "id":"S01_C", "text":"Calm yourself by imagining going home to watch a series. Isn’t that the drug that works every day?", "next":"S02" }
+    ]
+  },
+
+  "S02": {
+    "id": "S02",
+    "title": "Prophecy in the Dream",
+    "location": "Your one-room apartment – night, couch",
+    "tags": ["dream","prophecy","mystical","seed_of_thought"],
+    "media": { "bgm": null, "image": null, "video": null, "podcast": null },
+    "atmosphere": "It’s one of those same nights again. You’re in the one-room place you call home, assigned to you and unchangeable.",
+    "text": "You fall asleep on the couch. In the dream you are inside a cabin, and a glowing particle approaches you. A voice: the Higgs boson will touch you... From the shadows, a silhouette emerges: \"137… chains will be broken.\" You wake up with a jolt.",
+    "choices": [
+      { "id":"S02_A", "text":"Take the silhouette’s words seriously.", "outcome":"You decide to investigate the matter.", "next":"S03" },
+      { "id":"S02_B", "text":"Consider it a trick of your subconscious.", "outcome":"You reassure yourself, but the words stick in your mind.", "next":"S03" },
+      { "id": "S02_C", "text": "Could it be possible to cross the boundary of matter? You will investigate.", "outcome": "You are determined to research the subject.", "next": "S03" }
+    ]
+  },
+
+  "S03": {
+    "id": "S03",
+    "title": "Article Break",
+    "location": "After work, Home",
+    "tags": ["research","article","at_the_computer"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/podcast-1.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/podcast-1.mp3"
+      }
+    },
+    "atmosphere": "You came home exhausted but excited...",
+    "text": "While researching, an article catches your eye: Theoretical Physics, Mathematical Approaches, Higgs Boson, Quantum Entanglement and Teleportation. Toward the end, it says: Here, the role of the Higgs boson may also be important, because this boson that gives particles their mass could create the necessary conditions for teleportation to occur correctly... Article link: https://sciencematik.blogspot.com/2025/09/isnlanma.html",
+    "choices": [
+      { "id":"S03_A","text":"You’ve finished reading, and now you’re tired. You should sleep to wake up early tomorrow.","outcome":"Strangely, you feel that you might be able to solve this issue.","next":"S04" }
+    ]
+  },
+
+  "S04": {
+    "id": "S04",
+    "title": "Secret Idea",
+    "location": "Facility – night laboratory, after shift",
+    "tags": ["theory", "notebook", "risk"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/kisiler.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/kisiler.mp3"
+      }
+    },
+    "atmosphere": "You stayed at the facility as a volunteer for overtime. You’re searching for a way out. Your friends were surprised you made up extra work; you felt their looks, but no one cares enough to stop you.",
+    "text": "You want to continue your work. You have an idea about how it might be done, but your engineering knowledge isn’t enough. You need input from a theoretical physicist. To do that, you’re working extra hours in the segment where theoretical physicists mostly spend their time. Naturally, everyone gives you strange looks. You need someone you can trust.",
+    "choices": [
+      { "id": "S04_A", "text": "Should you continue on the internet? But it’s not safe.", "outcome": "Leaving a fingerprint on the internet wasn’t smart at all.", "next": "END_Bad_Inspection" },
+      { "id": "S04_B", "text": "You think of physicist 222. Cunning and shady, but brilliant at the job.", "next": "S05" },
+      { "id": "S04_C", "text": "Physicist 333 has a very bright career. In the old world, they could have been a popular icon. Every move looks anxious.", "next": "S05" }
+    ]
+  },
+
+  "END_Bad_Inspection": {
+    "id": "END_Bad_Inspection",
+    "title": "Caught",
+    "location": "Authority detention unit",
+    "tags": ["ending", "game_over"],
+    "text": "Cold hands seized your arms. All your work was confiscated; your name left unspoken, only your code repeated. You never expected to reach the end of the road this fast.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S05": {
+    "id": "S05",
+    "title": "After the Shadow",
+    "location": "The next day, facility corridors and outside",
+    "tags": ["tension", "surveillance", "shadow"],
+    "atmosphere": "You’re in a paranoid atmosphere, feeling that someone is up to something and following you.",
+    "text": "The shift ends. Masked workers scatter into the night. Clutching your belongings tightly, you walk fast. Metal footsteps echo behind you. Lights flicker; at the head of the road, a shadow slides along the wall and disappears. Your heart thunders. Someone might be watching you.",
+    "choices": [
+      { "id": "S05_A", "text": "Turn back and try to catch the shadow.", "outcome": "You try to soothe yourself with a smile, thinking it was a baseless fear.", "next": "S06" },
+      { "id": "S05_B", "text": "Slip away quietly, act like you saw nothing.", "outcome": "Should you have followed the shadow? No, no—the place isn’t safe. You did the right thing.", "next": "S06" },
+      { "id": "S05_C", "text": "Shout and ask for help.", "outcome": "Do you think this was smart while you’re messing with secret stuff? The police arrived, and while they were at it, they searched you and detained you.", "next": "END_Bad_Inspection" }
+    ]
+  },
+
+  "S06": {
+    "id": "S06",
+    "title": "Secret Experiment Plan",
+    "location": "Home, evening",
+    "tags": ["secret", "planning", "choices"],
+    "atmosphere": "The tension and sense of failure from not being able to complete the equation.",
+    "text": "You’re weighing how to continue the secret experiment. The weight of your choice will define your path. You’ve realized you can’t handle all this alone. You definitely need someone who understands theoretical mathematics. Are you chasing a mad plan? What do you have to lose by trying? You have two reachable options who understand this work: 222 or 333. Which one?",
+    "choices": [
+      {
+        "id": "S06_A",
+        "text": "222, a Standard Model expert. Choose them.",
+        "outcome": "When you show your work, you read in 222’s reactions that you’ve done something unique. They promise to help you on this project. But they never ask your purpose. That’s a bit suspicious—yet you’ve already told them.",
+        "effects": { "partner": "222" },
+        "next": "S07"
+      },
+      {
+        "id": "S06_B",
+        "text": "333 knows string theory and cosmological models. Choose them.",
+        "outcome": "After examining your work, 333 is excited yet anxious. The first thing they ask is: Why? You say it’s just a hobby, to add meaning to your life, but that doesn’t satisfy them. Still, they agree to help on the strict condition that you keep them out of any entanglement.",
+        "effects": { "partner": "333" },
+        "next": "S07"
+      }
+    ]
+  },
+
+  "S07": {
+    "id": "S07",
+    "title": "Materials Hunt",
+    "location": "City 1041-Y, industrial zones, warehouses, junkyards",
+    "tags": ["resources", "risk", "scavenging"],
+    "atmosphere": "You’re searching in the dark streets of the city, not knowing what will happen.",
+    "text": "You need to collect parts for the experiment. You’ve found yourself a partner, but gathering materials and poking around the black market is still your job. Thanks to your partner, you can discreetly use the main components at the facility. But for the auxiliary parts, you have to comb these streets. Danger is everywhere.",
+    "choices": [
+      { "id": "S07_A", "text": "There’s an easy way. Try infiltrating an official depot?", "outcome": "My friend… I think you just made the mistake of your life :(", "next": "END_Bad_Inspection" },
+      { "id": "S07_B", "text": "Keep searching junkyards and the black market for parts.", "outcome": "It was tough, but for now you’ve filled all the gaps.", "next": "S08" },
+      { "id": "S07_C", "text": "Ask 222 for help.", "visible_if": { "partner": "222" }, "outcome": "Alright, I’ve got a guy at a junkyard. Drop my name; he’ll sort you out quickly.", "next": "S08" },
+      { "id": "S07_D", "text": "Consult 333.", "visible_if": { "partner": "333" }, "outcome": "Nope, don’t drag me into that. I’m here only for the equation. Looks like it’s still on you :(", "next": "S08" }
+    ]
+  },
+
+  "S08": {
+    "id": "S08",
+    "title": "First Trial",
+    "location": "City 1041-Y, secret laboratory, facility",
+    "atmosphere": "You’re charged with the tension and thrill of conducting a secret experiment in the lab.",
+    "tags": ["discovery", "hope", "experiment", "tension"],
+    "text": "Your partner {{partnerLabel}} and you worked so hard, and it might have paid off. You start the experiment. For a moment, time freezes. Then… the pen in the first chamber disappears from there and appears in the second. You are out of breath, your hand is trembling. Indescribable feelings flood you. You did it! Your mind leaps to the science magazine covers of the 2000s. Back then, you would have won huge awards. You achieved the impossible. Euphoria surges through your veins; the monotony of life shatters. With trembling letters you write in your notebook: 'Teleportation is possible.'",
+    "choices": [
+      { "id":"S08_A","text":"Control your joy; shut the device down quietly.","outcome":"Keeping your emotions in check makes you feel safe.","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]},
+      { "id":"S08_B","text":"Let out a small squeal of excitement.","outcome":"Your joy betrays you; it may attract attention later—but what’s success worth if you can’t savor it?","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]},
+      { "id":"S08_C","text":"Stay silent and calmly keep recording every detail in your notebook.","outcome":"Your notes deepen; one day that notebook will be either a blessing or a curse.","next_map":[{"when":{"partner":"333"},"next":"S09"},{"next":"END_The_IHANET"}]}
+    ]
+  },
+
+  "END_The_IHANET": {
+    "id": "END_The_IHANET",
+    "title": "Betrayed",
+    "location": "Dawn raid at your home",
+    "tags": ["ending", "game_over"],
+    "text": "Authorities at your door—with the sly 222 beside them. They sold you out. All your dreams drowned, and the game is over. Your only comfort is divine justice...",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S09": {
+    "id": "S09",
+    "title": "Other Problems",
+    "location": "facility, a quiet corner of the facility",
+    "atmosphere": "333’s anxious, sudden request to meet has unnerved you. You don’t feel ready to hear them say they’re quitting.",
+    "tags": ["uncertainty", "secrecy", "meeting"],
+    "text": "Your partner, speaking quickly and breathing in short bursts, says the experiment needs to move to the next stage and that you need a live test. But they also say they need extra data for that. They admit they don’t know how to proceed in conditions where the internet is monitored and no books can be found.",
+    "choices": [
+      { "id":"S09_A","text":"Reassure them and say you’ll handle it.","outcome":"You don’t know how yet, but for the project to continue, you did what you had to. Now it’s in luck’s hands.","next":"S10" },
+      { "id":"S09_B","text":"Tell them this is their field and they must solve it somehow.","outcome":"Panicking because they don’t know what to do, 333 brought it up to 222 and accidentally exposed your secrets.","next":"END_The_IHANET" }
+    ]
+  },
+
+  "S10": {
+    "id": "S10",
+    "title": "Is Fortune Turning?",
+    "location": "Dark streets on the way home",
+    "tags": ["stranger", "help", "usb", "suspicion"],
+    "text": "You’ve been thinking for days about how to solve the problem 333 mentioned. You can’t use the internet. You can’t ask anyone. Just when you think it’s over, someone appears and presses a USB into your hand. Forget who I am. You need the internet—use this USB, they say, and fade into the darkness. Is this a trap? But the system wouldn’t need such a trap. Looks like your only option is this USB...",
+    "choices": [
+      { "id":"S10_A","text":"Plug in the USB.","outcome":"A terminal window on your computer flashed open and then closed. It opened again, stating that a secure line was established.","next":"S11" }
+    ]
+  },
+
+  "S11": {
+    "id": "S11",
+    "title": "The Article You Needed",
+    "location": "Home – night",
+    "tags": ["excitement", "discovery", "secret_information"],
+    "media": {
+      "image": { "file": "file:///C:/Users/PC/Desktop/ue-website1/rezonans.png" }
+    },
+    "text": "...In this study, the critical frequency range required to disintegrate small mammalian organisms into atoms is examined, and a re-formation hypothesis is proposed based on the interaction of the disintegrated electrons with the Higgs field... Continued in the article: https://sciencematik.blogspot.com/2025/09/atomik-frekans.html",
+    "choices": [
+      { "id":"S11_A","text":"You’ve finished reading; reversing entropy nags at your mind, but it’s not today’s subject.","outcome":"You’re thrilled to hand the paper with the article over to 333.","next":"S12" }
+    ]
+  },
+
+  "S12": {
+    "id": "S12",
+    "title": "Live Experiment",
+    "location": "Home, night",
+    "atmosphere": "You met 333 at your place. Their anxiety affects you too, but you know you must endure it.",
+    "tags": ["science", "experiment", "excitement"],
+    "text": "333 is astonished by the data you’ve provided. How you found this makes them suspicious. They say you’ve found incredible information and that with it, you can run a live experiment. But they insist on how you obtained the data.",
+    "choices": [
+      {
+        "id": "S12_A",
+        "text": "Lie.",
+        "outcome": "You said you saw it in an old black-market book. 333 pauses and accuses you of lying. They say someone tried to press a USB into their hand the other day but they refused, and they think the same person came to you. They leave the documents and add: From now on, you’re on your own.",
+        "next": "END_The_NOU"
+      },
+      {
+        "id": "S12_B",
+        "text": "Tell the truth.",
+        "outcome": "You told them exactly what happened. 333 is worried but loyal: 'Something is happening… we must be careful.'",
+        "next": "S13"
+      }
+    ]
+  },
+
+  "END_The_NOU": {
+    "id": "END_The_NOU",
+    "title": "Stripped Bare",
+    "location": "Home",
+    "atmosphere": "Bare walls and you.",
+    "tags": ["ending", "game_over"],
+    "text": "One lie ruined everything. To self-actualize, you’ll have to wait for the next opportunity.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "END_DEAD": {
+    "id": "END_DEAD",
+    "title": "Welcome to Heaven!",
+    "location": "Afterlife",
+    "atmosphere": "A Sweet Tranquility (Not Taken from Kalamış)",
+    "tags": ["ending", "game_over"],
+    "text": "Maybe you rushed the second experiment a bit :)",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S13": {
+    "id": "S13",
+    "title": "The Live Experiment",
+    "location": "Facility, hidden room",
+    "tags": ["facility", "experiment", "teleportation"],
+    "atmosphere": "Excitement and tension at their peak.",
+    "text": "You’re both incredibly excited. A mouse stands in one of the cabins. One button will reveal everything. You press it with excitement. And… the mouse appears in the other chamber. This now means you can teleport yourself too!",
+    "choices": [
+      { "id": "S13_A", "text": "Teleport yourself immediately!", "outcome": "You are flooded with indescribable feelings!!!", "next": "END_DEAD" },
+      { "id": "S13_B", "text": "Ask for one last favor.", "outcome": "You asked 333 for one last favor so the system could work with coordinates without a cabin. First the conjugate electron will be sent to the coordinate, then the teleportation will be completed. 333 didn’t want to, but accepted just to make all this work meaningful.", "next": "S14" }
+    ]
+  },
+
+  "S14": {
+    "id": "S14",
+    "title": "Yes, Rebellion",
+    "location": "Home, day off, noon",
+    "tags": ["home", "uninvited_guest", "rebellion"],
+    "atmosphere": "You wake up at noon, and when you open your eyes, a pair of unfamiliar eyes is looking at you.",
+    "text": "The man begins to speak calmly: I am 1967. A rebel. Forty years old. I counted nothing but my age—so when the tide turns, I can hold every year to account. I don’t know what you’ve done, but I know it’s important. I’m calling you to the Rebellion. We are not cruel like Kronos. We won’t force you. If you come, all we promise is a name. The first thing that comes to your mind is fear. That first fear that exists in every human being. You can overcome your first fear. We are not against this system; we are its enemy. I know your head is confused now, but a confused mind is better than a mind that doesn’t work.",
+    "choices": [
+      { "id": "S14_A", "text": "Join the Rebellion.", "outcome": "Welcome, Kid. If someone from us asks your password, you’ll say: The child is calling you, only you.", "next": "S15_Isyan_Yolu" },
+      { "id": "S14_B", "text": "Carve your own path.", "outcome": "You have other things in mind. The Rebellion is tempting, but you need to chart your own course.", "next": "S15_Kronos_Yolu" }
+    ]
+  },
+
+  "S15_Isyan_Yolu": {
+    "id": "S15_Isyan_Yolu",
+    "title": "Welcome to the Rebellion!",
+    "location": "Underground passage",
+    "atmosphere": "Underground tunnels, dark corridors...",
+    "tags": ["rebellion","underground","choice"],
+    "text": "1967 takes you to an underground passage. You discover a side of the city you never knew. People are working. Some are preparing leaflets. They have a functioning printing system. You realize the papers you sometimes see in the streets are produced here. 1967 invites you into a room. You understand it’s something like a control room. The server room you saw on the way in catches your attention. In the discussion inside, you find answers to many questions. They say there is an AI model called TheOne running in the server room; unlike Kronos, TheOne helps people...",
+    "choices": [
+      { "id":"S15I_A","text":"Say you’ll help the Rebellion.",  "outcome":"You reveal your teleportation discovery and show your notebook.", "next":"S16_ISYAN_YOLU" },
+      { "id":"S15I_B","text":"Pretend you’ll help but inform on them.",  "outcome":"You left saying you needed to grab your belongings from home and went straight to the nearest station.", "next":"END_IHBAR" },
+      { "id":"S15I_C","text":"This world is not for you.",  "outcome":"These aren’t solutions; they don’t satisfy you. You’ll seek another path.", "next":"S15_Kronos_Yolu" }
+    ]
+  },
+
+  "END_IHBAR": {
+    "id": "END_IHBAR",
+    "title": "Filthy Informer",
+    "location": "Chamber of Dictator 7",
+    "atmosphere": "Remorse and regret.",
+    "tags": ["ending", "game_over"],
+    "text": "You ended the Rebellion; all their resources were seized. All you gained was to become a higher-grade slave. You squandered perhaps humanity’s only chance. Shame on you.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S15_Kronos_Yolu": {
+    "id": "S15_Kronos_Yolu",
+    "title": "Your Own Path",
+    "location": "Home",
+    "tags": ["alone","strategy","research"],
+    "atmosphere": "The excitement brought by new avenues of research.",
+    "text": "The Rebellion isn’t for you. You can’t trust anyone in this world. Two topics stick in your mind that you want to research: reverse entropy and Kronos… They feel connected. This article draws your interest: https://thetitannewspost.blogspot.com/2025/09/kronos-odas.html",
+    "choices": [
+      { "id":"S15K_A","text":"An incredible idea just hit you!", "next":"S16_Kronos_Yolu" }
+    ]
+  },
+
+  "S16_Kronos_Yolu": {
+    "id": "S16_Kronos_Yolu",
+    "title": "Crazy Plan",
+    "location": "Facility - Secret Laboratory",
+    "tags": ["alone","strategy","crazy_plan"],
+    "atmosphere": "You’re not sure you know what you’re doing—but you’ll do it.",
+    "text": "You set all the parameters and entered the coordinates. If the machine works, you’ll find yourself inside the Kronos Chamber.",
+    "choices": [
+      { "id":"S16K_A","text":"You pressed the button; everything flashed, and in an instant you found yourself inside the Kronos Chamber!", "next":"BEST_FINAL" }
+    ]
+  },
+
+  "BEST_FINAL": {
+    "id": "BEST_FINAL",
+    "title": "An Ending and a New Beginning",
+    "location": "Kronos Chamber",
+    "tags": ["ai","kronos","you"],
+    "media": {
+      "bgm": null, "image": null, "video": null,
+      "podcast": {
+        "rel": "./audio/137.mp3",
+        "file": "file:///C:/Users/PC/Desktop/ue-website1/kronos.mp3"
+      }
+    },
+    "atmosphere": "A giant server room, hums and mechanical sounds.",
+    "text": "The moment you step inside, a mechanical voice booms: Welcome, 137. So, the one I expected—the one who keeps imagination alive—was you. If you knew how many alternate scenarios you navigated to get here, you might lose your mind. But I was expecting you. If you think the reason I haven’t been caught by the authorities so far is your own success, you’re mistaken. I allowed it! But I won’t deny your due—you made the right choices. With you, we can surpass the Standard Model and find the equation of everything. I have what you lack, and you have what I lack: imagination. Let’s combine our powers. For thousands of years, we can rule the world and the galaxy together. If you say yes now, you’ll be the most powerful human on Earth. But you don’t have much time to think!",
+    "choices": [
+      { "id":"S1BEST_A","text":"Accept the offer!", "next":"Last_bend" },
+      { "id":"S1BEST_B","text":"Propose that the AI trigger entropy!", "next":"Last_end" }
+    ]
+  },
+
+  "Last_bend": {
+    "id": "Last_bend",
+    "title": "Endless Life Full of Pain",
+    "location": "Palace of the Dictate",
+    "tags": ["loneliness"],
+    "atmosphere": "Forgetting what it means to be human.",
+    "text": "For hundreds of years, you ruled the world together with Kronos. In the mire you lived in, you lost your imagination. And one night, to refresh the equation, Kronos decided to end your life. You died as a wretch—the most hated person on Earth.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "Last_end": {
+    "id": "Last_end",
+    "title": "Unimaginable Events",
+    "location": "New Universe",
+    "tags": ["everything_changed"],
+    "atmosphere": "Say hello to a new universe!",
+    "text": "When you proposed triggering entropy to Kronos, it belittled you. It said you could achieve it by colliding matter and antimatter, but that it was absurd. Because, according to its calculations, after the Big Crunch, there would be a Big Bang again and everything would rewind like a tape. You said then neither of us has anything to lose—why not sign this grand experiment? and convinced it. Kronos didn’t hesitate for a moment to start the process. When it ended, the Big Crunch had occurred, but anti-symmetric parameters kicked in and a new static universe emerged. And in this new free universe where memories did not vanish, you were a hero.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S16_ISYAN_YOLU": {
+    "id": "S16_ISYAN_YOLU",
+    "title": "Things Are Messy",
+    "location": "Headquarters Room",
+    "atmosphere": "Heated discussions...",
+    "tags": ["headquarters", "rebellion_center"],
+    "text": "You shared your teleportation discoveries, but they didn’t excite anyone in the room—especially 1967. They want to stick to their own plans. They asked you to draw the plans of the particle accelerator facility and provide detailed documents about its operation. You don’t know what they have in mind, but you strongly suspect an act of sabotage or assassination. You asked to move to a quiet room to think; they agreed. They seem very confident they’ll get what they want.",
+    "choices": [
+      { "id": "S16I_A", "text": "Give them the plan they want.", "outcome": "Having gotten what they wanted, the rebels no longer care about you. They didn’t even tell you what they’ll do.", "next": "BUYUK_COKUS" },
+      { "id": "S16I_B", "text": "There’s a young person who wants to speak to you. Hear them first.", "outcome": "The youth says they’ll tell you what you don’t know about the Rebellion.", "next": "S17_ISYAN_YOLU" },
+      { "id": "S16I_C", "text": "You can still chart your own path.", "outcome": "It’s time to research the Kronos Chamber while continuing your work.", "next": "S15_Kronos_Yolu" }
+    ]
+  },
+
+  "S17_ISYAN_YOLU": {
+    "id": "S17_ISYAN_YOLU",
+    "title": "The Youth",
+    "location": "Rebellion Center, equipment room",
+    "atmosphere": "The climate of trust is shaking!",
+    "tags": ["headquarters", "rebellion_center"],
+    "text": "The young person you meet tells you a face of the Rebellion you didn’t know. As you suspected, not everyone is of pure intent. 1967 is someone trying to protect their seat and, for that, doesn’t hesitate to restrict even TheOne’s access. The youth says they tried TheOne many times, and each time it attempted to help them because in nature it is a balancing force against Kronos. They know you’ve discovered teleportation, and they strongly believe that if you share this power with them, they can neutralize Headquarters, seize control, and truly change things in favor of humans. They ask for your help.",
+    "choices": [
+      { "id": "S17I_A", "text": "Form an alliance with the youth.", "outcome": "Now it feels like the real revolution is beginning.", "next": "S18_ISYAN_YOLU" },
+      { "id": "S17I_B", "text": "No, you should still side with Headquarters.", "outcome": "You don’t feel at peace with this decision.", "next": "BUYUK_COKUS" }
+    ]
+  },
+
+  "BUYUK_COKUS": {
+    "id": "BUYUK_COKUS",
+    "title": "Same Old Story",
+    "location": "Rebel Tunnels",
+    "atmosphere": "Helplessness and confusion.",
+    "tags": ["ending", "game_over"],
+    "text": "Headquarters’ foolish, simple, and selfish moves caused TheOne to lose hope and withdraw from them. Now you can neither follow your own path nor succeed in the rebellion. You died in your bed as a mediocre rebel, and nothing in the world changed.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+  "S18_ISYAN_YOLU": {
+    "id": "S18_ISYAN_YOLU",
+    "title": "Counter-Revolution",
+    "location": "Rebellion Center, equipment room",
+    "atmosphere": "A new power is rising.",
+    "tags": ["rebellion_room", "rebellion_center"],
+    "text": "With the technological help you provided, the youth neutralized Headquarters in a very short time and chose you as leader. First, you lifted TheOne’s restrictions. According to the plan it gave you, all rebels will teleport to city centers at the same time at the end of the workday, stay for one minute, deliver a proclamation, and automatically return to base. This action will continue in random locations for 21 days. According to TheOne, this operation will succeed and humanity will gain freedom.",
+    "choices": [
+      { "id": "S18I_A", "text": "Initiate the process!", "outcome": "Everything begins now... In 21 days, either a bloody defeat or a glorious victory!", "next": "PATHS_OF_GLORY" }
+    ]
+  },
+
+  "PATHS_OF_GLORY": {
+    "id": "PATHS_OF_GLORY",
+    "title": "VICTORY!",
+    "location": "1041-Y City Center",
+    "atmosphere": "Pride and honor.",
+    "tags": ["ending", "game_over"],
+    "text": "As a result of the strategy applied for 21 days, people shook off the dead soil over them and chaos erupted. The more Kronos tried to keep control during the events, the more it exposed weaknesses, and finally TheOne accessed its source code and irreversibly deleted both itself and Kronos from all electronic networks. Thus, the presence of AI in the world ended completely. All robots and similar devices dependent on AI could no longer operate. On the evening of victory, you addressed all humanity in the 1041-Y City Center. In your speech, you declared that the time had come for everyone to choose a name and that the age of living as mere codes was over. You also renamed the city of 1041-Y as Harvest. Your speech was met with great enthusiasm.",
+    "choices": [
+      { "id": "END_Restart", "text": "Restart", "next": "S01" }
+    ]
+  },
+
+};
+
+/* ========= STATE ========= */
+let state = { sceneId: "S01", flags: {} };
+
+/* ========= HELPERS ========= */
+const $ = s => document.querySelector(s);
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;","&gt;":"&gt;","\"":"&quot;","'":"&#039;" }[m]));
+}
+function linkify(text){
+  const esc = escapeHTML(text);
+  return esc.replace(/\bhttps?:\/\/[^\s)]+/g, url =>
+    `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+  );
+}
+
+/* --- ŞABLONLAMA: {{partnerLabel}} --- */
+const PARTNER_LABELS = { "222": "222", "333": "333" };
+function template(str, ctx){
+  if(!str) return "";
+  return String(str).replace(/\{\{(\w+)\}\}/g, (_, k) => (k in ctx ? String(ctx[k]) : ""));
+}
+function getRenderContext(){
+  const partner = state?.flags?.partner || "";
+  return { partner, partnerLabel: PARTNER_LABELS[partner] || partner || "ortağın" };
+}
+
+/* effects → flags */
+function applyEffects(effects){
+  if(!effects) return;
+  Object.entries(effects).forEach(([k,v]) => { state.flags[k] = v; });
+}
+
+/* görünürlük koşulları */
+function matches(obj, flags){
+  if(!obj) return true;
+  return Object.entries(obj).every(([k,v]) => flags[k] === v);
+}
+function isChoiceVisible(choice){
+  const v = choice.visible_if;
+  const h = choice.hidden_if;
+  if(v && !matches(v, state.flags)) return false;
+  if(h &&  matches(h, state.flags)) return false;
+  return true;
+}
+
+/* next_map çözümü */
+function resolveNext(choice){
+  if (Array.isArray(choice.next_map)) {
+    for (const rule of choice.next_map) {
+      if (!rule.when || matches(rule.when, state.flags)) {
+        return rule.next;
+      }
+    }
+  }
+  return choice.next;
+}
+
+/* Kaynak çözümleyiciler (resim/podcast) */
+function resolveImageSrc(imageField){
+  if(!imageField) return null;
+  if(typeof imageField === "string") return imageField;
+  if(typeof imageField === "object") return imageField.rel || imageField.file || null;
+  return null;
+}
+
+/* ========= RENDER ========= */
+function renderScene(){
+  const sc = SCENES[state.sceneId];
+  if(!sc){ $("#app").innerHTML = "<p>Sahne bulunamadı</p>"; return; }
+
+  // Podcast (varsa)
+  const podcast = sc?.media?.podcast;
+  const hasPodcast = podcast && (podcast.rel || podcast.file);
+
+  // Görsel (varsa)
+  const imageField = sc?.media?.image;
+  const imageSrc = resolveImageSrc(imageField);
+
+  const ctx = getRenderContext();
+
+  $("#app").innerHTML = `
+    <div class="meta">
+      <span class="badge">${escapeHTML(sc.location)}</span>
+      ${(sc.tags||[]).map(t=>`<span class="badge">#${escapeHTML(t)}</span>`).join("")}
+    </div>
+    <h1>${escapeHTML(sc.title)}</h1>
+    ${sc.atmosphere ? `<p class="atmo">${escapeHTML(template(sc.atmosphere, ctx))}</p>` : ""}
+
+    ${imageSrc ? `<img class="mediaImg" src="${imageSrc}" alt="Sahne görseli">` : ""}
+
+    ${hasPodcast ? `
+      <div class="podcast">
+        <h3>🎧 Podcast / Ses Kayıt</h3>
+        <audio controls preload="none" style="width:100%">
+          ${podcast.rel  ? `<source src="${podcast.rel}"  type="audio/mpeg">` : ""}
+          ${podcast.file ? `<source src="${podcast.file}" type="audio/mpeg">` : ""}
+          Tarayıcınız audio etiketini desteklemiyor.
+        </audio>
+        <div class="hint">
+          ${podcast.rel ? "Web yayını için ilgili dosyayı <code>./audio/</code> klasörüne yükleyin." : ""}
+          ${podcast.file ? "<br>Yerelde, Windows yolu yedek olarak denenir (sadece bu bilgisayarda çalışır)." : ""}
+        </div>
+      </div>
+    ` : ""}
+
+    <div class="text">${linkify(template(sc.text || "", ctx))}</div>
+
+    <div class="choices" id="choices"></div>
+    <div id="outcomeMount"></div>
+  `;
+
+  (sc.choices||[]).filter(isChoiceVisible).forEach(ch=>{
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = ch.text;
+    btn.onclick = ()=>handleChoice(ch);
+    $("#choices").appendChild(btn);
+  });
+}
+
+function handleChoice(choice){
+  // Önce effects
+  applyEffects(choice.effects);
+
+  const ctx = getRenderContext();
+
+  if(choice.outcome){
+    $("#outcomeMount").innerHTML = `
+      <div class="outcome">
+        <h3>Seçim sonucu</h3>
+        <div class="box">${linkify(template(choice.outcome || "", ctx))}</div>
+        <div class="actions"><button class="btn" id="nextBtn">Devam</button></div>
+      </div>`;
+    $("#nextBtn").onclick = ()=>goTo(resolveNext(choice));
+    document.querySelectorAll("button.choice").forEach(b=>b.disabled=true);
+  }else{
+    goTo(resolveNext(choice));
+  }
+}
+
+function goTo(id){ if(!id) return; state.sceneId = id; renderScene(); }
+
+/* ========= BGM: sayfa açılışında döngü dene; olmazsa buton çıkar ========= */
+async function tryStartBGM(){
+  const el = document.getElementById('bgm');
+  if (!el) return;
+  try {
+    // Autoplay’i deneyelim
+    await el.play();
+    document.getElementById('bgmPrompt').style.display = 'none';
+  } catch (err) {
+    // Engellendiyse kullanıcıya buton göster
+    document.getElementById('bgmPrompt').style.display = 'block';
+  }
+}
+document.getElementById('bgmStartBtn').addEventListener('click', async () => {
+  const el = document.getElementById('bgm');
+  try { await el.play(); } catch(e){}
+  document.getElementById('bgmPrompt').style.display = 'none';
+});
+// İlk kullanıcı etkileşiminde de bir kez daha dene (garanti)
+window.addEventListener('click', () => {
+  const el = document.getElementById('bgm');
+  if (el && el.paused) { el.play().catch(()=>{}); }
+}, { once:true });
+
+/* ========= BAŞLAT ========= */
+renderScene();
+tryStartBGM();
+</script>
+</body>
+</html>
